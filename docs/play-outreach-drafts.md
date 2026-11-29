@@ -44,3 +44,8 @@ form, with the developer account's contact email.
   every shloka, in-app study notebook with PDF export.
 - **Quality:** 5.0★, no crashes or ANRs reported in Android vitals, Android 15
   edge-to-edge handled (next release), large-text layouts (text scale 2.0).
+
+## 2026-11-29: developer identity and iOS
+- Play public developer email changed to devang@asynk.in (verified); phone +91 91373 08280 (already verified). Account owner/organisation stay Aniket Jha / Asynk.
+- App Store: copyright on live 1.0.0 changed to "2026 Devang Sonawane"; promotional text updated. Seller name "Aniket Jha" is the Apple Developer account holder's legal name and cannot be edited per app.
+- iOS 1.1.0 draft (not submitted, needs a build): same description, screenshots (8, 6.3") and Hindi localization as Play; name "One Scroll Gita: Bhagavad Gita", subtitle "Daily Shloka, Hindi & Audio". Text in store/app-store-listing-1.1.0.md.
