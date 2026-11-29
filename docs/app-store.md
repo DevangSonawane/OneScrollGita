@@ -139,3 +139,14 @@ Apple does not accept the 1080 x 1920 Play screenshots. Required:
   Case ID 103027848116. Team ID 5MU65B6U3F stays the same; apps, subscriptions and Sign in with Apple IDs are unaffected.
 - Organization: Asynk, D-U-N-S 643783519 (same as the Google Play organization account).
 - Next: Apple emails/calls Aniket to verify; he may need to accept updated agreements in App Store Connect afterwards.
+
+## 1.1.0 (12), 2026-11-29: monthly and yearly plans
+
+- Owner decision: Sadhak and Shravan are ₹79 a month and ₹499 a year; no lifetime.
+- Price changes scheduled from 30 Nov 2026 for `shravan_monthly` (₹499 → ₹79), `shravan_yearly`
+  (₹1,999 → ₹499) and `sadhak_yearly` (₹699 → ₹499); existing subscribers move to the lower price.
+- `sadhak_lifetime_ios` removed from sale. New `sadhak_monthly` (group Sadhak, ₹79, all countries,
+  review screenshot store/ios/review-paywall-monthly.png).
+- 1.1.0 (11) was removed from review; build 12 (pricing change, chapter 1 free to hear) submitted
+  14:08 IST together with `sadhak_monthly`.
+- Xcode had no saved account; the owner signed in again before the upload.

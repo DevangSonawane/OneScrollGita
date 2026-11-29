@@ -93,3 +93,11 @@ referrer:
 - Build 11 was blocked by Play: the portrait lock implied a required
   `android.hardware.screen.portrait`. The manifest now declares it with
   `required="false"`; rebuilt as 12. Remove bundle 11 from the draft and upload 12.
+
+## Release 1.2.1 (13), 2026-11-29: monthly and yearly plans
+
+- All four plans are ₹79 / month and ₹499 / year (India set by hand; Play rounds to ₹80 / ₹500).
+  New subscription `sadhak_monthly` (base plan `monthly`). `sadhak_lifetime` purchase option deactivated.
+- in_app_review needs `android.builtInKotlin=false` with the Kotlin plugin applied in app/build.gradle.kts (AGP 9).
+- Bundle: `flutter build appbundle --release --build-name=1.2.1 --build-number=13 --dart-define-from-file=auth.env.json`.
+  Too large for browser automation; owner uploads it to the draft production release.
