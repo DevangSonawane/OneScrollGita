@@ -1,0 +1,1 @@
+Rendered from the watch app's own VerseContent view (ios/GitaWatch/GitaWatchApp.swift) and gita_watch.json with SwiftUI ImageRenderer on macOS at 422x514 (Apple Watch Ultra slot), because no watchOS simulator was installed. Scripture text is the dataset text, unchanged.

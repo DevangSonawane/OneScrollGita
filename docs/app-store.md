@@ -120,3 +120,14 @@ Apple does not accept the 1080 x 1920 Play screenshots. Required:
   `shravan_monthly`, group Shravan, `sadhak_yearly`, group Sadhak, `sadhak_lifetime_ios`.
   Lesson: removing a version from review also pulls every product submitted with it;
   re-add them all before resubmitting.
+
+## 1.1.0 (11), 2026-11-29
+
+- Built with `--dart-define-from-file=auth.env.json`, uploaded with `xcodebuild -exportArchive` (destination upload).
+  Build 10 also reached App Store Connect but has the Flutter placeholder launch image; do not use it.
+- Launch screen now shows the app icon (LaunchImage.imageset).
+- Apple required an Apple Watch screenshot (the binary includes GitaWatch). No watchOS simulator was
+  installed, so `store/screenshots/watch/` was rendered from the watch app's own VerseContent view and
+  gita_watch.json at 422x514. Install a watchOS simulator before the next release and capture real ones.
+- Listing matched to Play (see store/app-store-listing-1.1.0.md), Hindi localization added.
+- Submitted for review 2026-11-29 10:09 IST, automatic release after approval.
