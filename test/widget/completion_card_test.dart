@@ -44,7 +44,10 @@ void main() {
     });
   }
 
-  test('caption omits the empty store link', () {
-    expect(completionCaption(), "I'm reading the Bhagavad-gita daily.");
+  test('caption ends with the site link (PRD_v16)', () {
+    expect(
+      completionCaption(),
+      "I'm reading the Bhagavad-gita daily. https://onescrollgita.asynk.in",
+    );
   });
 }

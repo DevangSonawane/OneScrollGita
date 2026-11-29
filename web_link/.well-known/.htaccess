@@ -1,0 +1,4 @@
+# iOS reads this file only when it is served as JSON (docs/PRD_v16.md).
+<Files "apple-app-site-association">
+  ForceType application/json
+</Files>

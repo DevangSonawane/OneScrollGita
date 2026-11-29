@@ -268,3 +268,19 @@ Users reported not getting reminders. Code fixes: reminder channels are now high
 | Journey film | `assets/journey/` (90 frames, 5.3 MB, 1280 × 720) | From the owner's first Gemini video, landscape, dissolve cut out. Gemini's visible sparkle mark was removed (ffmpeg delogo, bottom-right) at the owner's request; the owner says Google allowed it (2026-11-29). Keep that permission on file. Google's invisible SynthID watermark remains. Check the scrub on a real phone. |
 | Free preview verse 2.47 (owner, 2026-11-29) | `previewVerseId` in `lib/application/audio_providers.dart` | Everyone hears 2.47 once in first launch, without Shravan. Check the audio host has chapter 2's recordings, and that a free chapter 2 sample fits the pricing note ("Chapter 1 is free to hear"). |
 | Notification pop-up in first launch (owner, 2026-11-29) | `welcome_screen.dart` `_finish` | The system's permission pop-up appears straight after Read, with no screen of our own first. iOS asks only once: a "Don't Allow" can only be changed in iPhone Settings. |
+
+## v15 onboarding (2026-11-29, docs/PRD_v15.md) (reviewed: false)
+- "What brings you here?" answers and their themes (`lib/domain/first_launch.dart`):
+  Feeling anxious → `stress` (first verse 2.14), Lost my way → `confusion` (2.7),
+  Grieving someone → `loss-of-loved` (2.11), Looking for purpose → `purpose` (7.19),
+  Just curious → 2.47. The verse is each theme's first verse in `assets/search/themes.json`,
+  whose mappings are themselves still reviewed:false.
+- The feeling step's sentence: "Your first verse will speak to it."
+- First streak moment under Read: "Come back tomorrow for day 2."
+
+## v16 verse links (2026-11-29, docs/PRD_v16.md) (reviewed: false)
+- Web page `web_link/v/index.html`: "A verse for you", "Read it, and hear it, in the app.",
+  "Open in One Scroll Gita", "Get the app", the Instagram hint, and the preview text
+  "A verse from the Bhagavad-gītā · One Scroll Gita" / "Open this verse in One Scroll Gita:
+  the Bhagavad-gītā, one verse at a time."
+- Story share note: "Link copied. Add it to your story with the link sticker."

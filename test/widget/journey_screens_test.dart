@@ -81,12 +81,19 @@ void main() {
       );
       await shot('4_hear');
       await tapJourney(tester, find.text('Continue'));
+      expect(find.text('What brings you here?'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(JourneyPanel)).dy,
+        greaterThanOrEqualTo(frame.bottom),
+      );
+      await shot('5_feel');
+      await tapInPanel(tester, find.text('Looking for purpose'));
       expect(find.text('Read it.'), findsOneWidget);
       expect(
         tester.getTopLeft(find.byType(JourneyPanel)).dy,
         greaterThanOrEqualTo(frame.bottom),
       );
-      await shot('5_read');
+      await shot('6_read');
     });
   }
 
@@ -101,7 +108,11 @@ void main() {
     await nextBeat(tester, 4);
     expect(find.text('Hear it.'), findsOneWidget);
     await tapJourney(tester, find.text('Continue'));
-    await tapJourney(tester, find.text('I have read it'));
+    expect(find.text('What brings you here?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tapInPanel(tester, find.text('Grieving someone'));
+    await tapInPanel(tester, find.text('I have read it'));
+    expect(find.text('Day 1. A beginning.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

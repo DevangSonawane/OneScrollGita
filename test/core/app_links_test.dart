@@ -19,24 +19,27 @@ void main() {
     expect(AppLinks.termsUrl, isEmpty);
   });
 
-  test('Android shares the Play link with the verse as referrer', () {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    final url = AppLinks.verseUrl('bg-02-047');
-    expect(url, startsWith(AppLinks.playStoreUrl));
-    expect(
-      AppLinks.verseFromReferrer(Uri.parse(url).queryParameters['referrer']),
-      'bg-02-047',
-    );
+  test('both platforms share the web link (PRD_v16)', () {
+    for (final p in [TargetPlatform.android, TargetPlatform.iOS]) {
+      debugDefaultTargetPlatformOverride = p;
+      expect(
+        AppLinks.verseUrl('bg-02-047'),
+        'https://onescrollgita.asynk.in/v/2.47',
+      );
+      expect(
+        AppLinks.verseUrl('bg-01-016-018'),
+        'https://onescrollgita.asynk.in/v/1.16-18',
+      );
+    }
+    expect(AppLinks.verseUrl('nonsense'), AppLinks.webBase);
   });
 
-  test('iOS shares the App Store link once the Apple ID is set', () {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    final url = AppLinks.verseUrl('bg-02-047');
-    expect(
-      url,
-      AppLinks.appStoreId.isEmpty
-          ? startsWith(AppLinks.playStoreUrl)
-          : AppLinks.appStoreUrl,
-    );
+  test('the Play referrer still carries the verse', () {
+    expect(AppLinks.verseFromReferrer('verse=bg-02-047'), 'bg-02-047');
+    expect(AppLinks.verseFromReferrer(''), isNull);
+  });
+
+  test('streak shares carry the site link', () {
+    expect(AppLinks.shareLink, AppLinks.webBase);
   });
 }

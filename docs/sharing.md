@@ -1,35 +1,31 @@
 # Sharing verses
 
-Each verse in the reader has a share button. It shares a picture of the verse
-(1080 x 1350), the translation and a link:
+Spec: docs/PRD_v16.md. Each verse in the reader has a share button. It
+shares a picture of the verse (post 4:5 or story 9:16), the translation and a
+link:
 
-    https://<your-domain>/verse?id=bg-02-047
+    https://onescrollgita.asynk.in/v/2.47        (ranges: /v/1.16-18)
 
 ## What happens when someone opens the link
 
-- **App installed:** the app opens on that verse.
-  - With the domain verified (below), iOS and Android open the app directly.
-  - Otherwise the web page opens `gitaapp://open/verse?id=…`, which the app
-    handles today.
-- **App not installed:** the web page (`web_link/verse.html`) sends them to the
-  App Store or Play Store.
+- **App installed, link tapped in Safari, Chrome, Notes, Messages, WhatsApp:**
+  iOS universal link / Android verified app link opens the app on that verse
+  (router route `/v/:ref`).
+- **Instagram, Facebook and other in-app browsers:** the web page opens.
+  Android jumps to the app (`intent://`, Play as fallback). iOS shows
+  "Open in One Scroll Gita" (`gitaapp://open/verse?id=…`) and "Get the app".
+- **App not installed:** the store. Play carries the verse as the install
+  referrer, so first launch ends on it; the App Store can't.
+- **Story share:** the link is copied too, for Instagram's link sticker.
 
-## Setup before release (placeholders to replace)
+## Setup
 
-1. Host the `web_link/` folder on your domain (any static host: GitHub Pages,
-   Netlify, Firebase Hosting). `verse.html` must be served at `/verse`
-   (most hosts do this automatically for `.html` files).
-2. Replace `gita.example.com` with your domain in:
-   - `lib/core/config/app_links.dart` (`webBase`)
-   - `android/app/src/main/AndroidManifest.xml` (the https intent filter)
-3. In `web_link/verse.html`, set `APP_STORE` and `PLAY_STORE`.
-4. Android app links: put your release signing certificate's SHA-256 in
-   `web_link/.well-known/assetlinks.json`.
-5. iOS universal links: put your Team ID in
-   `web_link/.well-known/apple-app-site-association`, then in Xcode add the
-   Associated Domains capability with `applinks:<your-domain>`.
+The web files are in `web_link/`; `web_link/UPLOAD.md` has the Hostinger
+steps and the checks. The app side is already set: Associated Domains in
+`ios/Runner/Runner.entitlements`, the `autoVerify` filter in
+`android/app/src/main/AndroidManifest.xml`, links in
+`lib/core/config/app_links.dart`.
 
-Until then, links still open the app through the `gitaapp://` scheme from the
-web page, and you can test on a simulator with:
+Test without the website:
 
     xcrun simctl openurl booted "gitaapp://open/verse?id=bg-02-047"

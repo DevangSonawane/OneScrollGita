@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/core_providers.dart';
 import '../../application/review_providers.dart';
 import '../../application/streak_providers.dart';
 import '../../core/design/glass.dart';
@@ -42,6 +43,9 @@ class _StreakPopupHostState extends ConsumerState<StreakPopupHost> {
         if (wasShown) ref.read(reviewPromptProvider).maybeAsk();
         return;
       }
+      // First launch lights its own flame in the Read panel (PRD_v15
+      // section 3), so the top pill would only repeat it.
+      if (!ref.read(settingsProvider).firstLaunchDone) return;
       HapticFeedback.lightImpact();
       setState(() {
         _shown = next;

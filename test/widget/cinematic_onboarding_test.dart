@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:versescroll/application/core_providers.dart';
 import 'package:versescroll/application/reminder_providers.dart';
 import 'package:versescroll/data/settings/settings_repository.dart';
+import 'package:versescroll/features/streak/streak_popup.dart';
 import 'package:versescroll/features/account/sign_up_screen.dart';
 import 'package:versescroll/features/first_launch/journey_parts.dart';
 import 'package:versescroll/features/first_launch/journey_film.dart';
@@ -96,6 +97,74 @@ void main() {
     expect(app.container.read(settingsProvider).firstLaunchDone, isTrue);
   });
 
+  testWidgets('the feeling picks the first verse; Day 1 lights in the panel', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester, prefs: const {}, streakPopup: true);
+    await nextBeat(tester, 4);
+    await _tapVisible(tester, find.text('Continue'));
+    expect(find.text('What brings you here?'), findsOneWidget);
+    expect(find.text('Skip'), findsNothing);
+    await tapInPanel(tester, find.text('Feeling anxious'));
+
+    expect(find.text('Read it.'), findsOneWidget);
+    // The theme's title and its first verse, both from the dataset.
+    expect(find.text('Stress and anxiety'), findsOneWidget);
+    expect(find.text('Bhagavad-gītā 2.14'), findsOneWidget);
+    expect(
+      app.container.read(settingsRepositoryProvider).firstIntent,
+      'anxious',
+    );
+
+    await tapInPanel(tester, find.text('I have read it'));
+    expect(find.text('Day 1. A beginning.'), findsOneWidget);
+    // The panel shows the moment; the top pill does not repeat it.
+    expect(find.byType(StreakPill), findsNothing);
+
+    await tapInPanel(tester, find.text('Continue'));
+    expect(app.container.read(settingsProvider).lastVerseId, 'bg-02-014');
+  });
+
+  testWidgets('"Just curious" keeps 2.47', (tester) async {
+    await pumpApp(tester, prefs: const {});
+    await journeyToRead(tester);
+    expect(find.text('Bhagavad-gītā 2.47'), findsWidgets);
+    expect(find.text('Stress and anxiety'), findsNothing);
+  });
+
+  testWidgets('the "Hear it" pill grows into the panel', (tester) async {
+    await pumpApp(tester, prefs: const {});
+    await nextBeat(tester, 3);
+    expect(find.text('The song of God.'), findsOneWidget);
+    // The pill in place of the chevron; the panel is still closed.
+    expect(find.bySemanticsLabel('Hear it'), findsOneWidget);
+    expect(find.text('Hear it.').hitTestable(), findsNothing);
+
+    // Half way: the panel is growing, its contents not yet tappable.
+    final g = await tester.startGesture(
+      tester.getCenter(find.byKey(WelcomeScreen.pagesKey)),
+    );
+    await g.moveBy(const Offset(0, -150));
+    await g.moveBy(const Offset(0, -150));
+    await tester.pump();
+    expect(find.text('Continue').hitTestable(), findsNothing);
+    await g.moveBy(const Offset(0, -300));
+    await g.up();
+    await settle(tester, 4);
+
+    expect(find.text('Hear it.'), findsOneWidget);
+    expect(find.text('Continue').hitTestable(), findsOneWidget);
+    expect(find.bySemanticsLabel('Hear it'), findsNothing);
+  });
+
+  testWidgets('tapping the pill opens Hear', (tester) async {
+    await pumpApp(tester, prefs: const {});
+    await nextBeat(tester, 3);
+    await _tapVisible(tester, find.bySemanticsLabel('Hear it'));
+    expect(find.text('Hear it.'), findsOneWidget);
+    expect(find.text('Continue').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('hear: the play button for 2.47, no scrolling', (tester) async {
     // Real fonts: the test font's square glyphs would wrap far more.
     await loadRealFonts();
@@ -129,8 +198,11 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     await _tapVisible(tester, find.text('Continue'));
+    expect(find.text('What brings you here?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tapInPanel(tester, find.text('Just curious'));
     expect(find.text('Read it.'), findsOneWidget);
-    await _tapVisible(tester, find.text('I have read it'));
+    await tapInPanel(tester, find.text('I have read it'));
     expect(find.text('Continue'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -145,9 +217,11 @@ void main() {
       await _shot(tester, 'journey_$name');
     }
     await _tapVisible(tester, find.text('Continue'));
+    await _shot(tester, 'journey_5_feel');
+    await _tapVisible(tester, find.text('Feeling anxious'));
     expect(find.text('Read it.'), findsOneWidget);
     expect(find.text('Hear it.'), findsNothing);
-    await _shot(tester, 'journey_5_read');
+    await _shot(tester, 'journey_6_read');
   }, skip: !_shots);
 
   testWidgets('screenshot of sign-in', (tester) async {

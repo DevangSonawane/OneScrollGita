@@ -3,8 +3,8 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.versescroll.gita",
-      "sha256_cert_fingerprints": ["YOUR:RELEASE:SIGNING:CERT:SHA256"]
+      "package_name": "com.onescrollgita.app",
+      "sha256_cert_fingerprints": ["0F:63:47:5F:FE:A7:4D:0B:31:4A:6B:C8:96:F5:3D:02:58:D1:38:37:C6:93:87:4D:0A:D4:3A:DF:57:CC:9D:A2"]
     }
   }
 ]

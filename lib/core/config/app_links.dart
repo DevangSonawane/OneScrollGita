@@ -1,13 +1,19 @@
 import 'package:flutter/foundation.dart';
 
-/// Shareable verse links.
+import '../../domain/verse_navigation.dart';
+
+/// Shareable verse links (PRD_v16): `https://onescrollgita.asynk.in/v/2.47`.
 ///
-/// On Android a shared link is the app's Google Play page; on iOS it is the
-/// App Store page once [appStoreId] is set. Play passes the `referrer`
-/// to the app after install, so a new reader lands on the shared verse on
-/// first launch (see `handleInstallReferrer`). Someone who already has the
-/// app sees "Open" on the Play page.
+/// With the app installed, iOS universal links and Android verified app
+/// links open it straight on the verse (`/v/...` route). Otherwise the web
+/// page (`web_link/v/index.html`) offers the app and the stores; Play passes
+/// the verse on as the install `referrer`, so a new reader lands on it on
+/// first launch (see `handleInstallReferrer`).
 abstract final class AppLinks {
+  /// The website that serves the verse page and the link verification files.
+  static const webHost = 'onescrollgita.asynk.in';
+  static const webBase = 'https://$webHost';
+
   /// The Android application id (also the Play Store id).
   static const packageName = 'com.onescrollgita.app';
 
@@ -23,14 +29,11 @@ abstract final class AppLinks {
 
   static const appStoreUrl = 'https://apps.apple.com/app/id$appStoreId';
 
-  /// The link shared with a verse. Android: the Play Store link carrying the
-  /// verse as the install referrer. iOS: the App Store page (the App Store
-  /// has no install referrer, so a new reader starts at Home).
+  /// The link shared with a verse, the same on both platforms. An id that
+  /// is not a verse id gets the site's home.
   static String verseUrl(String verseId) {
-    if (defaultTargetPlatform == TargetPlatform.iOS && appStoreId.isNotEmpty) {
-      return appStoreUrl;
-    }
-    return '$playStoreUrl&referrer=${Uri.encodeQueryComponent('verse=$verseId')}';
+    final label = linkLabelOfId(verseId);
+    return label == null ? webBase : '$webBase/v/$label';
   }
 
   /// The verse id inside an install referrer string, if any.
@@ -40,9 +43,8 @@ abstract final class AppLinks {
     return params['verse'];
   }
 
-  /// Store link appended to the streak share caption. Empty for now; set it
-  /// before release (docs/review-needed.md). Omitted while empty.
-  static const shareLink = '';
+  /// Link appended to the streak and completion share captions.
+  static const shareLink = webBase;
 
   /// Apple's standard licence agreement (owner decision, 2026-11-13).
   static const appleStandardEulaUrl =

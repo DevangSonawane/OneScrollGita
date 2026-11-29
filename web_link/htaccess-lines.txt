@@ -1,0 +1,8 @@
+# One Scroll Gita verse links (docs/PRD_v16.md).
+# Paste these into public_html/.htaccess ABOVE the site's existing rewrite rules.
+RewriteEngine On
+# The link verification files are real files: serve them as they are.
+RewriteRule ^\.well-known/ - [L]
+# Every verse link (/v/2.47, /v/1.16-18) is the same page.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^v/[^/]+/?$ /v/index.html [L]

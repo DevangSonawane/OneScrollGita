@@ -82,3 +82,26 @@ int readCount(List<String> entryIds, Set<String> readIds) =>
   if (ch < 1 || ch > chapterCount || v < 1) return null;
   return (ch, v);
 }
+
+/// The reference used in shared links (PRD_v16): "2.47", or "1.16-18" for a
+/// range. Null for an id that is not a verse id.
+String? linkLabelOfId(String id) {
+  final p = parseVerseId(id);
+  if (p == null) return null;
+  return formatLabel(p.chapter, p.verseStart, p.verseEnd);
+}
+
+final _linkPattern = RegExp(r'^(\d{1,2})\.(\d{1,3})(?:-(\d{1,3}))?$');
+
+/// The verse id for a link reference ("2.47", "1.16-18"). Null for anything
+/// else, including chapter 0 or 19+, verse 0 or an end before the start.
+String? verseIdFromLinkLabel(String label) {
+  final m = _linkPattern.firstMatch(label.trim());
+  if (m == null) return null;
+  final ch = int.parse(m.group(1)!);
+  final start = int.parse(m.group(2)!);
+  final end = m.group(3) == null ? null : int.parse(m.group(3)!);
+  if (ch < 1 || ch > chapterCount || start < 1) return null;
+  if (end != null && end <= start) return null;
+  return formatVerseId(ch, start, end);
+}

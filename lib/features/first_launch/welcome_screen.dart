@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,12 +14,15 @@ import '../../application/cinema_sound_providers.dart';
 import '../../application/core_providers.dart';
 import '../../application/reminder_providers.dart';
 import '../../application/scripture_providers.dart';
+import '../../application/search_providers.dart';
 import '../../application/streak_providers.dart';
 import '../../core/design/components.dart';
 import '../../core/design/motion.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../../data/platform/cinema_sounds.dart';
+import '../../domain/first_launch.dart';
+import '../../domain/models/written_content.dart';
 import '../../domain/read_rule.dart';
 import '../common/common_widgets.dart';
 import '../common/qualifying_read.dart';
@@ -29,8 +34,9 @@ import 'onboarding_parts.dart';
 
 /// First launch: the Kurukshetra journey (PRD_v13 revision 2). One
 /// vertical scroll moves the camera from a distant view of the field to
-/// Krishna teaching Arjuna, then the conch; then Hear and Read (2.47,
-/// counts day 1); "Continue" then asks for notifications with the system's
+/// Krishna teaching Arjuna, then the conch; then the paper panel grows from
+/// a "Hear it" pill (PRD_v15) for Hear, "What brings you here?" and Read
+/// (a verse for that answer, else 2.47; counts day 1 and lights the flame); "Continue" then asks for notifications with the system's
 /// own pop-up (owner, 2026-11-29) and the account step (PRD_v9) follows
 /// when this build has accounts and nobody is signed in. No Skip: every beat is reached by scrolling or
 /// its own button, and the user can always scroll back.
@@ -56,8 +62,9 @@ abstract final class _Beat {
   static const teaching = 2;
   static const conch = 3;
   static const hear = 4;
-  static const read = 5;
-  static const count = 6;
+  static const feel = 5;
+  static const read = 6;
+  static const count = 7;
 }
 
 class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
@@ -83,6 +90,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   /// The beat nearest the scroll position (the panel's contents).
   int _nearest = _Beat.far;
   bool _conchSounded = false;
+
+  /// The answer to "What brings you here?" (null: none, or "Just curious").
+  FirstIntent? _intent;
   bool _read = false;
   bool _finishing = false;
 
@@ -103,7 +113,21 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       if (!mounted) return;
       unawaited(ref.read(versePreviewProvider.notifier).prepare());
       unawaited(ref.read(settingsProvider.notifier).setLanguage(_lang));
+      unawaited(_prefetchFirstVerses());
     });
+  }
+
+  /// Loads each answer's verse while the film plays, so Read is ready the
+  /// moment an answer is chosen.
+  Future<void> _prefetchFirstVerses() async {
+    final themes = await ref
+        .read(themesProvider.future)
+        .catchError((Object _) => const <SearchTheme>[]);
+    if (!mounted) return;
+    for (final i in FirstIntent.values) {
+      final id = firstVerseFor(i, themes);
+      if (id != null) ref.listenManual(entryProvider(id), (_, _) {});
+    }
   }
 
   @override
@@ -161,6 +185,28 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   void _next() => _goTo((_beat + 1).clamp(0, _Beat.count - 1));
 
+  /// The Read verse: the first verse of the answer's theme, else 2.47.
+  String get _readVerseId =>
+      firstVerseFor(_intent, ref.read(themesProvider).value ?? const []) ??
+      previewVerseId;
+
+  void _choose(FirstIntent? intent) {
+    unawaited(HapticFeedback.selectionClick());
+    if (intent != _intent) {
+      // A new verse to read: the flame waits for it.
+      setState(() {
+        _intent = intent;
+        _read = false;
+      });
+    }
+    if (intent != null) {
+      unawaited(
+        ref.read(settingsRepositoryProvider).setFirstIntent(intent.name),
+      );
+    }
+    _goTo(_Beat.read);
+  }
+
   void _back() {
     if (_beat > 0 && !_finishing) _goTo(_beat - 1);
   }
@@ -182,7 +228,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       }
     }());
     final settings = ref.read(settingsProvider.notifier);
-    if (_read) await settings.setLastVerseId(previewVerseId);
+    if (_read) await settings.setLastVerseId(_readVerseId);
     await settings.completeFirstLaunch(
       _lang,
       askAccount: ref.read(authGatewayProvider).available,
@@ -225,24 +271,16 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         itemCount: _Beat.count,
         itemBuilder: _page,
       ),
-      // One paper panel for Hear, Read and the reminder: it rises with
-      // the scroll, and resizes smoothly to whatever it holds.
+      // One paper panel for Hear, the feeling and Read: it grows from the
+      // "Hear it" pill with the scroll (PRD_v15 section 2), and resizes
+      // smoothly to whatever it holds.
       Align(
         alignment: Alignment.bottomCenter,
-        child: ValueListenableBuilder<double>(
-          valueListenable: _progress,
-          builder: (context, p, panel) {
-            final rise = motion.reduced
-                ? (_beat >= _Beat.hear ? 1.0 : 0.0)
-                : AppCurves.position.transform(
-                    (p - _Beat.conch).clamp(0.0, 1.0),
-                  );
-            if (rise <= 0) return const SizedBox.shrink();
-            return FractionalTranslation(
-              translation: Offset(0, 1 - rise),
-              child: panel,
-            );
-          },
+        child: _GrowingPanel(
+          progress: _progress,
+          from: _Beat.conch,
+          reduced: motion.reduced,
+          onPill: _next,
           child: _panel(context),
         ),
       ),
@@ -309,8 +347,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       lines: const [],
     ),
     _Beat.conch => _conchBeat(context),
-    // Hear, Read and the reminder: open sky; the panel sits above.
-    _Beat.hear || _Beat.read => const SizedBox.expand(),
+    // Hear, the feeling and Read: open sky; the panel sits above.
+    _Beat.hear || _Beat.feel || _Beat.read => const SizedBox.expand(),
     _ => const SizedBox.shrink(),
   };
 
@@ -321,6 +359,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     required String title,
     required List<String> lines,
     bool reveal = false,
+    bool chevron = true,
     String? hint,
   }) {
     final ui = UiStyles(AppColors.of(context));
@@ -380,11 +419,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 ),
               ),
               const SizedBox(height: Space.s16),
-              _NextChevron(
-                key: i == _Beat.far ? WelcomeScreen.nextKey : null,
-                hint: hint,
-                onPressed: _next,
-              ),
+              if (chevron)
+                _NextChevron(
+                  key: i == _Beat.far ? WelcomeScreen.nextKey : null,
+                  hint: hint,
+                  onPressed: _next,
+                )
+              else
+                // The "Hear it" pill sits here (drawn by the panel).
+                const SizedBox(height: CinemaTokens.pillHeight),
             ],
           ),
         ),
@@ -401,6 +444,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       title: 'The song of God.',
       // Counted from the dataset, never typed in.
       lines: [if (verses != null) '$verses verses, one conversation.'],
+      chevron: false,
     );
   }
 
@@ -420,7 +464,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         content: const [ListenDemo()],
         footer: OnboardingCta(label: 'Continue', onPressed: _next),
       ),
-      _ => _readBeat(context),
+      _Beat.feel => _feelBeat(context, compact: compact),
+      _ => _readBeat(context, compact: compact),
     };
     // Below the film, never over it: the contents scroll inside when the
     // space is short. Only when the space left is too small to use (tiny
@@ -455,11 +500,54 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     );
   }
 
-  Widget _readBeat(BuildContext context) {
-    final entry = ref.watch(entryProvider(previewVerseId)).value;
+  /// "What brings you here?" (PRD_v15 section 1): an answer picks the
+  /// first verse; "Just curious" keeps 2.47. Not a Skip: every answer
+  /// goes on to Read.
+  Widget _feelBeat(BuildContext context, {required bool compact}) {
+    return JourneyPanelBody(
+      title: 'What brings you here?',
+      // Short screens and large text: the answers come first.
+      sentence: compact ? null : 'Your first verse will speak to it.',
+      content: [
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: Space.s8,
+          runSpacing: Space.s8,
+          children: [
+            for (final i in FirstIntent.values)
+              _FeelingChip(
+                label: i.label,
+                selected: _intent == i,
+                onTap: () => _choose(i),
+              ),
+          ],
+        ),
+      ],
+      footer: Center(
+        child: TextButton(
+          onPressed: () => _choose(null),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(Touch.minTarget, Touch.minTarget),
+          ),
+          child: const Text('Just curious'),
+        ),
+      ),
+    );
+  }
+
+  Widget _readBeat(BuildContext context, {required bool compact}) {
+    final themes = ref.watch(themesProvider).value ?? const [];
+    final theme = firstThemeFor(_intent, themes);
+    final verseId = theme?.verseIds.first ?? previewVerseId;
+    final entry = ref.watch(entryProvider(verseId)).value;
     final reading = ReadingStyles(AppColors.of(context), 0.95);
     return JourneyPanelBody(
       title: 'Read it.',
+      // The theme's own title from the dataset, e.g. "Stress and anxiety".
+      overline: theme?.title.of(_lang),
+      // Short screens and large text: the button and Day 1 scroll with the
+      // verse instead of crowding it.
+      pinFooter: !compact,
       content: [
         if (entry == null)
           const SizedBox(height: Touch.minTarget * 3)
@@ -492,19 +580,37 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             ),
           ),
       ],
-      footer: OnboardingCta(
-        label: _read ? 'Continue' : 'I have read it',
-        busy: _finishing,
-        onPressed: entry == null
-            ? null
-            : () {
-                if (_read) {
-                  unawaited(_finish());
-                  return;
-                }
-                ref.read(readTrackerProvider.notifier).qualify(entry.id);
-                setState(() => _read = true);
-              },
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Day 1 lights here, above the button (PRD_v15 section 3).
+          AnimatedSize(
+            duration: Motion.of(context).sheet,
+            curve: AppCurves.standard,
+            child: _read
+                ? const Padding(
+                    padding: EdgeInsets.only(bottom: Space.s12),
+                    child: _FirstFlame(),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          OnboardingCta(
+            label: _read ? 'Continue' : 'I have read it',
+            busy: _finishing,
+            onPressed: entry == null
+                ? null
+                : () {
+                    if (_read) {
+                      unawaited(_finish());
+                      return;
+                    }
+                    ref.read(readTrackerProvider.notifier).qualify(entry.id);
+                    unawaited(CinemaHaptics.flame());
+                    setState(() => _read = true);
+                  },
+          ),
+        ],
       ),
     );
   }
@@ -637,4 +743,289 @@ class _Scrubber extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// One answer to "What brings you here?".
+class _FeelingChip extends StatelessWidget {
+  const _FeelingChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(Touch.minTarget, Touch.minTarget),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s16,
+            vertical: Space.s8,
+          ),
+          shape: const StadiumBorder(),
+          backgroundColor: selected ? c.accentSoft : c.surface,
+          foregroundColor: selected ? c.accentText : c.textPrimary,
+          side: BorderSide(
+            color: selected ? c.accent : c.hairline,
+            width: selected ? 2 : 1,
+          ),
+          textStyle: UiStyles(c).label(size: 15),
+        ),
+        child: Text(label, textAlign: TextAlign.center),
+      ),
+    );
+  }
+}
+
+/// "Day 1. A beginning.": the flame lights once (PRD_v15 section 3).
+class _FirstFlame extends StatefulWidget {
+  const _FirstFlame();
+
+  @override
+  State<_FirstFlame> createState() => _FirstFlameState();
+}
+
+class _FirstFlameState extends State<_FirstFlame>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _light = AnimationController(
+    vsync: this,
+    duration: AppDurations.slow * 2,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.of(context).reduced) {
+      _light.value = 1;
+    } else if (_light.value == 0 && !_light.isAnimating) {
+      unawaited(_light.forward());
+    }
+  }
+
+  @override
+  void dispose() {
+    _light.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final ui = UiStyles(c);
+    return Semantics(
+      liveRegion: true,
+      label: '${streakLine(1)} Come back tomorrow for day 2.',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedBuilder(
+            animation: _light,
+            builder: (context, _) {
+              final t = AppCurves.standard.transform(_light.value);
+              return Transform.scale(
+                scale: CinemaTokens.flameFrom + (1 - CinemaTokens.flameFrom) * t,
+                child: Icon(
+                  LucideIcons.flame,
+                  size: CinemaTokens.flame,
+                  color: Color.lerp(c.hairline, c.accent, t),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: Space.s4),
+          Text(
+            streakLine(1),
+            textAlign: TextAlign.center,
+            style: ui.label(size: 16),
+          ),
+          Text(
+            'Come back tomorrow for day 2.',
+            textAlign: TextAlign.center,
+            style: ui.body(size: 14),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The paper panel grows from a "Hear it" pill as the user scrolls past
+/// the conch (PRD_v15 section 2): width, height and corners ease from the
+/// pill to the panel, and the contents fade in once it is mostly open.
+/// Reduced motion: the pill, then simply the panel.
+class _GrowingPanel extends StatelessWidget {
+  const _GrowingPanel({
+    required this.progress,
+    required this.from,
+    required this.reduced,
+    required this.onPill,
+    required this.child,
+  });
+
+  final ValueListenable<double> progress;
+
+  /// The beat that shows the pill; the panel is open one beat later.
+  final int from;
+  final bool reduced;
+  final VoidCallback onPill;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final mq = MediaQuery.of(context);
+    final pill = Size(
+      math.min(
+        CinemaTokens.pillWidth * mq.textScaler.scale(1).clamp(1.0, 1.8),
+        mq.size.width - Space.s24 * 2,
+      ),
+      CinemaTokens.pillHeight,
+    );
+    final gap = mq.padding.bottom + Space.s16;
+    return ValueListenableBuilder<double>(
+      valueListenable: progress,
+      builder: (context, p, panel) {
+        final grow = reduced
+            ? (p.round() > from ? 1.0 : 0.0)
+            : AppCurves.position.transform((p - from).clamp(0.0, 1.0));
+        final shown = reduced
+            ? (p.round() >= from ? 1.0 : 0.0)
+            : ((p - (from - 0.6)) / 0.6).clamp(0.0, 1.0);
+        if (shown <= 0) return const SizedBox.shrink();
+        if (grow >= 1) return panel!;
+        final content =
+            ((grow - CinemaTokens.panelContentFrom) /
+                    (1 - CinemaTokens.panelContentFrom))
+                .clamp(0.0, 1.0);
+        final label = (1 - grow * 4).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: shown,
+          child: ClipPath(
+            clipper: _PillToPanel(t: grow, pill: pill, gap: gap),
+            child: Stack(
+              children: [
+                Positioned.fill(child: ColoredBox(color: c.bg)),
+                IgnorePointer(
+                  child: Opacity(opacity: content, child: panel),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: gap,
+                  height: pill.height,
+                  child: Opacity(
+                    opacity: label,
+                    child: IgnorePointer(
+                      ignoring: grow > 0.05,
+                      child: Center(
+                        child: _HearPill(width: pill.width, onTap: onPill),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// "Hear it", the pill's words; tapping it opens the panel.
+class _HearPill extends StatelessWidget {
+  const _HearPill({required this.width, required this.onTap});
+
+  final double width;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Tooltip(
+      message: 'Next',
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: 'Hear it',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: SizedBox(
+            width: width,
+            height: CinemaTokens.pillHeight,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  LucideIcons.headphones,
+                  size: IconSizes.small,
+                  color: c.accent,
+                ),
+                const SizedBox(width: Space.s8),
+                Flexible(
+                  child: Text(
+                    'Hear it',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: UiStyles(c).label(size: 16),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The pill's rounded rect at [t] = 0, the panel's own shape (top corners
+/// only) at 1.
+class _PillToPanel extends CustomClipper<Path> {
+  const _PillToPanel({required this.t, required this.pill, required this.gap});
+
+  final double t;
+  final Size pill;
+  final double gap;
+
+  @override
+  Path getClip(Size size) {
+    final start = Rect.fromLTWH(
+      (size.width - pill.width) / 2,
+      size.height - gap - pill.height,
+      pill.width,
+      pill.height,
+    );
+    final r = Rect.lerp(start, Offset.zero & size, t)!;
+    final top = Radius.circular(
+      lerpDouble(pill.height / 2, Radii.sheet, t)!,
+    );
+    final bottom = Radius.circular(lerpDouble(pill.height / 2, 0, t)!);
+    return Path()
+      ..addRRect(
+        RRect.fromRectAndCorners(
+          r,
+          topLeft: top,
+          topRight: top,
+          bottomLeft: bottom,
+          bottomRight: bottom,
+        ),
+      );
+  }
+
+  @override
+  bool shouldReclip(_PillToPanel old) =>
+      old.t != t || old.pill != pill || old.gap != gap;
 }

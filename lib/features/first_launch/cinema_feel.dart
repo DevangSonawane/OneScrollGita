@@ -15,6 +15,9 @@ abstract final class CinemaHaptics {
 
   /// Krishna blows the conch: one low, heavy pulse.
   static Future<void> conch() => HapticFeedback.heavyImpact();
+
+  /// The first streak lights (PRD_v15 section 3).
+  static Future<void> flame() => HapticFeedback.mediumImpact();
 }
 
 /// Lines that appear one after another, like film titles: each fades in

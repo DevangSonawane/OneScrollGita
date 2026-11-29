@@ -2,8 +2,8 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["YOUR_TEAM_ID.com.versescroll.gita"],
-        "components": [{ "/": "/verse*" }]
+        "appIDs": ["5MU65B6U3F.com.onescrollgita.app"],
+        "components": [{ "/": "/v/*", "comment": "Shared verse links (docs/PRD_v16.md)" }]
       }
     ]
   }

@@ -730,6 +730,16 @@ abstract final class CinemaTokens {
   static const titleSize = 30.0;
   static const subtitleSize = 17.0;
   static const chevron = 56.0;
+
+  /// The "Hear it" pill that grows into the panel (PRD_v15 section 2), and
+  /// how far the panel must be open before its contents fade in.
+  static const pillWidth = 168.0;
+  static const pillHeight = 56.0;
+  static const panelContentFrom = 0.55;
+
+  /// The flame that lights under Read (PRD_v15 section 3).
+  static const flame = 36.0;
+  static const flameFrom = 0.6;
 }
 
 /// The first-launch journey art (PRD_v13 revision 2), painted in code.

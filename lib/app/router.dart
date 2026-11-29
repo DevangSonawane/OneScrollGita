@@ -88,6 +88,19 @@ final routerProvider = Provider<GoRouter>((ref) {
               : '/welcome';
         },
       ),
+      // Shared web links (PRD_v16): https://onescrollgita.asynk.in/v/2.47
+      // (iOS universal links, Android app links) open the reader there.
+      GoRoute(
+        path: '/v/:ref',
+        redirect: (context, state) {
+          final id = verseIdFromLinkLabel(state.pathParameters['ref'] ?? '');
+          if (id == null) return '/home';
+          ref.read(readerJumpProvider.notifier).request(id);
+          return ref.read(settingsProvider).firstLaunchDone
+              ? '/gita'
+              : '/welcome';
+        },
+      ),
       // Control Center controls (iOS 18): gitaapp://open/quick?type=<type>.
       // The quick-action handler decides the destination with the app's
       // own data (lib/application/quick_actions.dart); Home meanwhile.

@@ -45,6 +45,8 @@ void main() {
     await nextBeat(tester);
     expect(find.text('Hear it.'), findsOneWidget);
     await tapJourney(tester, find.text('Continue'));
+    expect(find.text('What brings you here?'), findsOneWidget);
+    await tapJourney(tester, find.text('Just curious'));
     expect(find.text('Read it.'), findsOneWidget);
     expect(find.text('Bhagavad-gītā 2.47'), findsWidgets);
     await tapJourney(tester, find.text('I have read it'));

@@ -157,9 +157,10 @@ void main() {
     await journeyToRead(tester);
     expect(find.text('Read it.'), findsOneWidget);
     await tapJourney(tester, find.text('I have read it'));
-    // Owner, 2026-11-23: only the streak popup, no streak card here.
+    // Owner, 2026-11-29 (PRD_v15 section 3): Day 1 lights in the panel,
+    // with no streak card.
     expect(find.text('day streak'), findsNothing);
-    expect(find.text('Day 1. A beginning.'), findsNothing);
+    expect(find.text('Day 1. A beginning.'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
     // Day 1 is saved in the database (real async), not just in memory.
     final days = await tester.runAsync(

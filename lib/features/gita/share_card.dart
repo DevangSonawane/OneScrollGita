@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -164,9 +165,26 @@ Future<void> shareVerse(
     '${dir.path}/bg-${entry.label.replaceAll('.', '-')}-${format.suffix}.png',
   );
   await file.writeAsBytes(png, flush: true);
+  final link = AppLinks.verseUrl(entry.id);
   final text =
       '“${entry.translation(lang)}”\n— Bhagavad-gītā ${entry.label}\n\n'
-      'Read it in One Scroll Gita: ${AppLinks.verseUrl(entry.id)}';
+      'Read it in One Scroll Gita: $link';
+  if (format == ShareFormat.story) {
+    // Instagram takes no link from the share sheet: the link sticker needs
+    // it pasted (PRD_v16 section 4).
+    await Clipboard.setData(ClipboardData(text: link));
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Link copied. Add it to your story with the link sticker.',
+            ),
+          ),
+        );
+    }
+  }
   await SharePlus.instance.share(
     ShareParams(
       text: text,

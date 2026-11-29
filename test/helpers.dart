@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:versescroll/features/first_launch/journey_parts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:versescroll/application/widget_sync.dart';
 import 'package:versescroll/data/widgets/home_widget_repository.dart';
@@ -206,10 +207,25 @@ Future<void> tapJourney(WidgetTester tester, Finder f) async {
   await settle(tester, 4);
 }
 
-/// First launch: from the opening beat to "Read it." (verse 1.1).
+/// First launch: taps [f] inside the paper panel, scrolling the panel's
+/// own contents first when it is below the fold (small phones, large text).
+Future<void> tapInPanel(WidgetTester tester, Finder f) async {
+  final scroll = find.descendant(
+    of: find.byType(JourneyPanel),
+    matching: find.byType(Scrollable),
+  );
+  if (f.hitTestable().evaluate().isEmpty && scroll.evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(f, 80, scrollable: scroll.first);
+  }
+  await tapJourney(tester, f);
+}
+
+/// First launch: from the opening beat to "Read it." with "Just curious"
+/// (verse 2.47).
 Future<void> journeyToRead(WidgetTester tester) async {
   await nextBeat(tester, 4);
   await tapJourney(tester, find.text('Continue'));
+  await tapJourney(tester, find.text('Just curious'));
 }
 
 Future<void> settle(WidgetTester tester, [int rounds = 3]) async {
