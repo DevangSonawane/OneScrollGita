@@ -69,3 +69,6 @@
 ## v11 additions (Listen widgets)
 - v11 spec is in docs/PRD_v11.md: Listen widget (iPhone Home and Lock Screen, Android home screen), Listen control (Control Center, Android Quick Settings).
 - Every Listen widget or control goes through `quickActionRoute` (Start Listening). Without Shravan it opens the paywall; widgets never decide access and never get purchase data.
+
+## v12 additions (store growth)
+- v12 spec is in docs/PRD_v12.md: the store's own review sheet via `in_app_review` after the daily streak popup (3-day streak, at most 3 asks, 120 days apart), and edge-to-edge in MainActivity. No custom "rate us" gates, no asks at launch or behind paywalls.

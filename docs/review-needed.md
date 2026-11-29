@@ -221,3 +221,20 @@ Users reported not getting reminders. Code fixes: reminder channels are now high
 - `store/screenshots/slides.json`: eyebrow, title and subtitle for the 10 store
   screenshots (EN). reviewed: false. Check "Swap the scroll for a verse",
   the Shravan/Sadhak captions (paid features) and that each matches the screen.
+
+## Play listing and screenshots (2026-11-28)
+
+| Item | Where | What to check |
+| --- | --- | --- |
+| Play listing text, English and Hindi (reviewed: false) | `store/listing.md` | Every line, especially the Hindi credit line. Publish the Listen lines only once 1.2.0 with audio is live. Fix the Data safety form (account data is collected) before or with this listing. |
+| Play screenshots, 8 slides (reviewed: false) | `store/screenshots/play-osg/` (made with open-screenshot-generator, project in `project/`) | Captions; the home capture shows "Hi, Devang"; captures are iPhone screens with an iOS status bar. |
+
+## v12 (2026-11-28)
+
+| Item | Where | What to check |
+| --- | --- | --- |
+| Review prompt timing (reviewed: false) | `docs/PRD_v12.md`, `lib/domain/review_prompt.dart` | 3-day streak, max 3 asks, 120 days apart. Test on an internal-testing build from Play. |
+| Edge-to-edge | `MainActivity.kt` | Check status/nav bar areas on Android 14 and 15+ before release. |
+| Custom store listings (3, saved, not submitted) | Play Console > Store listings | Hindi, audio and As It Is keyword listings. Submit after today's listing review is approved. |
+| Promo video (reviewed: false) | `store/video/promo-play-2026-11-28.mp4` | Upload to YouTube (unlisted or public), then paste the link in the listing Video field. |
+| Review replies and featuring pitch (reviewed: false) | `docs/play-outreach-drafts.md` | Approve before they are posted. |

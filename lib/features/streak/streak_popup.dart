@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../application/review_providers.dart';
 import '../../application/scripture_providers.dart';
 import '../../application/streak_providers.dart';
 import '../../core/design/copy_on_tap.dart' show showToast;
@@ -34,7 +35,10 @@ class _StreakPopupHostState extends ConsumerState<StreakPopupHost> {
     ref.listenManual(streakPopupProvider, (_, next) {
       _timer?.cancel();
       if (next == null) {
+        final wasShown = _visible;
         if (mounted) setState(() => _visible = false);
+        // A calm, happy moment: maybe ask for a store review (PRD_v12).
+        if (wasShown) ref.read(reviewPromptProvider).maybeAsk();
         return;
       }
       HapticFeedback.lightImpact();

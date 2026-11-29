@@ -21,6 +21,7 @@ import 'package:versescroll/data/audio/audio_engine.dart';
 import 'package:versescroll/data/audio/manifest_source.dart';
 import 'package:versescroll/application/premium_providers.dart';
 import 'package:versescroll/application/quick_actions.dart';
+import 'package:versescroll/application/review_providers.dart';
 import 'package:versescroll/data/platform/quick_actions_channel.dart';
 import 'package:versescroll/application/reminder_providers.dart';
 import 'package:versescroll/data/notifications/notification_service.dart';
@@ -40,6 +41,7 @@ import 'package:versescroll/data/purchases/purchase_gateway.dart';
 
 import 'fakes/fake_purchase_gateway.dart';
 import 'fakes/fake_quick_actions_channel.dart';
+import 'fakes/fake_store_review.dart';
 
 /// Reads assets straight from disk with synchronous futures, so widget
 /// tests under fake time never wait on real I/O.
@@ -137,6 +139,7 @@ Future<TestApp> pumpApp(
       nativeTabBarSupportedProvider.overrideWithValue(nativeTabBar),
       if (now != null) clockProvider.overrideWithValue(() => now),
       todayProvider.overrideWith(_TestToday.new),
+      storeReviewProvider.overrideWithValue(FakeStoreReview()),
       // Tests never stream: the silent engine and estimated lengths.
       audioEngineProvider.overrideWith((ref) {
         final e = PretendAudioEngine();

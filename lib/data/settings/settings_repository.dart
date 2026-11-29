@@ -39,6 +39,10 @@ class SettingsRepository {
   /// Last local date the app was opened (for the notification back-off).
   static const kLastOpenedDate = 'lastOpenedDate';
 
+  /// v12: when the store review sheet was last requested, and how often.
+  static const kReviewAskedDate = 'reviewAskedDate';
+  static const kReviewAskCount = 'reviewAskCount';
+
   // v3 (PRD_v3 section 4). Not cleared by "Reset all saved data": the store
   // holds the purchase, and "Restore purchase" always brings it back.
   static const kEntitlementCache = 'entitlementCache';
@@ -131,6 +135,21 @@ class SettingsRepository {
       _prefs.setStringList(kMilestonesShown, [
         for (final m in {...milestonesShown, n}) '$m',
       ]);
+
+  String? get reviewAskedDate {
+    final v = _get<String>(kReviewAskedDate);
+    return v != null && parseDateKey(v) != null ? v : null;
+  }
+
+  int get reviewAskCount {
+    final v = _get<int>(kReviewAskCount);
+    return v == null || v < 0 ? 0 : v;
+  }
+
+  Future<void> recordReviewAsked(String date) async {
+    await _prefs.setString(kReviewAskedDate, date);
+    await _prefs.setInt(kReviewAskCount, reviewAskCount + 1);
+  }
 
   String? get lastOpenedDate {
     final v = _get<String>(kLastOpenedDate);
