@@ -343,8 +343,9 @@ client_id = "336342126704-fhtg0m35omgq63gqndqpbc8qv6ajpggh.apps.googleuserconten
 secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
 redirect_uri = ""
 url = ""
-# The app sends its own nonce with Google sign-in, so keep the check on.
-skip_nonce_check = false
+# On until the builds that send a nonce (2026-11-27 code) are in the stores
+# and most users have updated; the Nov 21 store builds send none.
+skip_nonce_check = true
 email_optional = false
 
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS, EIP-4361) standard.
