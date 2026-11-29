@@ -8,6 +8,9 @@ val keystoreProperties = Properties().apply {
 
 plugins {
     id("com.android.application")
+    // Applied here because built-in Kotlin is off (android.builtInKotlin=false):
+    // in_app_review still applies kotlin-android, which AGP 9 rejects otherwise.
+    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
