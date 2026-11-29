@@ -14,4 +14,10 @@
     <string name="widget_listen_header">SHRAVAN</string>
     <string name="widget_listen_play">Play</string>
     <string name="tile_listen_label">Listen</string>
+    <string name="widget_streak_label">Streak</string>
+    <string name="widget_streak_description">Your reading streak and the last 7 days.</string>
+    <string name="widget_streak_header">STREAK</string>
+    <string name="widget_streak_days">day streak</string>
+    <string name="widget_streak_begin">Read a verse to begin</string>
+    <string name="tile_streak_label">Streak</string>
 </resources>

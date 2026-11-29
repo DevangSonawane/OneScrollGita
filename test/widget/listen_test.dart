@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:versescroll/app/router.dart';
 import 'package:versescroll/application/audio_providers.dart';
@@ -30,7 +32,9 @@ Future<void> tapVisible(WidgetTester tester, Finder f) async {
 
 /// A chapter tile in the "All chapters" row (deck cards end in an action).
 Finder tileOf(int chapter) => find.bySemanticsLabel(
-  RegExp('^Chapter $chapter, (?!.*(Play chapter|Continue [0-9.]+)\$)'),
+  RegExp(
+    '^Chapter $chapter, (?!.*(Play chapter|Continue [0-9.]+|with Shravan)\$)',
+  ),
 );
 
 AudioUiState audioOf(TestApp app) =>
@@ -123,10 +127,44 @@ void main() {
     expect(widgets.listen.last['chapter'], 2);
     expect(widgets.listen.last['label'], '2.47');
     expect(widgets.listen.last['title'], 'Contents of the Gītā Summarized');
-    // No purchase data for the widgets (PRD_v11).
-    expect(widgets.listen.last.keys, {'chapter', 'title', 'label', 'lang'});
+    // No purchase data for the widgets (PRD_v11); only whether audio is
+    // loaded, so the widget may play and pause in place (PRD_v14).
+    expect(widgets.listen.last.keys, {
+      'chapter',
+      'title',
+      'label',
+      'lang',
+      'active',
+      'playing',
+    });
+    expect(widgets.listen.last['active'], isTrue);
+    expect(widgets.listen.last['playing'], isTrue);
+
+    // The widget's button pauses the loaded chapter (through the app).
+    Future<bool?> widgetToggle() async {
+      bool? answer;
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'com.onescrollgita.app/widgets',
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('toggle'),
+        ),
+        (data) =>
+            answer = const StandardMethodCodec().decodeEnvelope(data!) as bool?,
+      );
+      await settle(tester);
+      return answer;
+    }
+
+    expect(await widgetToggle(), isTrue);
+    expect(audioOf(app).playing, isFalse);
+    expect(widgets.listen.last['playing'], isFalse);
+    expect(widgets.listen.last['active'], isTrue);
+
     await app.container.read(audioControllerProvider.notifier).stop();
     await settle(tester);
+    expect(widgets.listen.last['active'], isFalse);
+    // Nothing loaded: the widget opens the app instead.
+    expect(await widgetToggle(), isFalse);
   });
 
   testWidgets('play a chapter: Sanskrit, then translation, then next verse', (
@@ -412,9 +450,15 @@ void main() {
   ) async {
     final app = await pumpApp(tester, audioManifest: _FakeManifest());
     await openListen(tester);
-    expect(find.text('Unlock Shravan'), findsOneWidget);
+    // No unlock card: locked chapters show a lock and no play button.
+    expect(find.text('Unlock Shravan'), findsNothing);
+    expect(find.byIcon(LucideIcons.lock), findsWidgets);
     expect(
-      find.text('Chapter 1 is free to hear. Every chapter with Shravan.'),
+      find.bySemanticsLabel(RegExp(r'^Chapter 1, .*Locked')),
+      findsNothing,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Chapter 2, .*Locked$')),
       findsOneWidget,
     );
     // Chapter 1 is free to hear; the rest needs Shravan (owner, 2026-11-29).
@@ -433,12 +477,40 @@ void main() {
         .setPretendPremium(true);
     app.container.read(routerProvider).pop();
     await settle(tester, 4);
-    expect(find.text('Unlock Shravan'), findsNothing);
+    expect(find.byIcon(LucideIcons.lock), findsNothing);
     await tapVisible(tester, tileOf(2));
     expect(audioOf(app).queue!.chapter, 2);
     await app.container.read(audioControllerProvider.notifier).stop();
     await settle(tester);
   });
+
+  for (final reduced in [false, true]) {
+    testWidgets('a locked chapter: the lock wiggles, then the paywall'
+        '${reduced ? ' (reduced motion: no wiggle)' : ''}', (tester) async {
+      await pumpApp(
+        tester,
+        audioManifest: _FakeManifest(),
+        reducedMotion: reduced,
+      );
+      await openListen(tester);
+      await Scrollable.ensureVisible(tester.element(tileOf(2)), alignment: 0.5);
+      await settle(tester);
+      await tester.tap(tileOf(2));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final turns = tester
+          .widgetList<Transform>(
+            find.ancestor(
+              of: find.byIcon(LucideIcons.lock),
+              matching: find.byType(Transform),
+            ),
+          )
+          .map((t) => t.transform.storage[1].abs());
+      expect(turns.any((v) => v > 0.01), reduced ? isFalse : isTrue);
+      await settle(tester);
+      expect(find.text('The audio library is part of Shravan'), findsOneWidget);
+    });
+  }
 }
 
 /// A "real" manifest with one recording per verse of chapter 2.

@@ -1,7 +1,9 @@
 import AppIntents
+import CoreSpotlight
 import Flutter
 import UIKit
 import UserNotifications
+import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -25,6 +27,12 @@ import UserNotifications
     NativeGlass.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "WatchSync") {
       WatchSync.shared.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "WidgetsBridge") {
+      WidgetsBridge.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SpotlightPlugin") {
+      SpotlightPlugin.register(with: registrar)
     }
   }
 }
@@ -302,5 +310,199 @@ struct StartListeningIntent: AppIntent {
   @MainActor func perform() async throws -> some IntentResult {
     QuickActionsPlugin.request("com.onescrollgita.app.quick.start-listening")
     return .result()
+  }
+}
+
+@available(iOS 16.0, *)
+struct OpenStreakIntent: AppIntent {
+  static let title: LocalizedStringResource = "Open Streak"
+  static let description = IntentDescription("Open your reading streak in One Scroll Gita.")
+  static let openAppWhenRun = true
+  @MainActor func perform() async throws -> some IntentResult {
+    QuickActionsPlugin.request("com.onescrollgita.app.quick.streak")
+    return .result()
+  }
+}
+
+// MARK: - Widgets bridge (docs/PRD_v14.md sections 3 and 5)
+
+/// The Listen widget's play/pause runs here, in the app, and asks Flutter
+/// (lib/data/platform/widgets_channel.dart). Flutter also asks for the
+/// streak control in Control Center to refresh.
+enum WidgetsBridge {
+  private static var channel: FlutterMethodChannel?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(
+      name: "com.onescrollgita.app/widgets",
+      binaryMessenger: registrar.messenger()
+    )
+    ch.setMethodCallHandler { call, result in
+      if call.method == "reloadControl", let kind = call.arguments as? String {
+        if #available(iOS 18.0, *) { ControlCenter.shared.reloadControls(ofKind: kind) }
+        result(nil)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    channel = ch
+  }
+
+  /// Plays or pauses the loaded chapter. False when Flutter has nothing
+  /// loaded (or is not running).
+  @MainActor static func toggle() async -> Bool {
+    guard let ch = channel else { return false }
+    return await withCheckedContinuation { done in
+      ch.invokeMethod("toggle", arguments: nil) { r in
+        done.resume(returning: (r as? NSNumber)?.boolValue == true)
+      }
+    }
+  }
+
+  /// Nothing is loaded after all (the app was closed): the widget goes back
+  /// to opening the app on tap.
+  static func markListenInactive() {
+    let defaults = UserDefaults(suiteName: "group.com.onescrollgita.app")
+    guard
+      let raw = defaults?.string(forKey: "listen_state"),
+      let data = raw.data(using: .utf8),
+      var state = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return }
+    state["active"] = false
+    state["playing"] = false
+    if let out = try? JSONSerialization.data(withJSONObject: state),
+      let text = String(data: out, encoding: .utf8)
+    {
+      defaults?.set(text, forKey: "listen_state")
+    }
+    WidgetCenter.shared.reloadTimelines(ofKind: "ListenWidget")
+  }
+}
+
+/// The Listen widget's play/pause button. Same name and title as the copy
+/// in ios/VerseWidgets/VerseWidgets.swift; iOS runs this one in the app.
+/// Access was checked when the app loaded the audio; this only toggles it.
+@available(iOS 17.0, *)
+struct ToggleListeningIntent: AudioPlaybackIntent {
+  static let title: LocalizedStringResource = "Play or Pause Listening"
+  static let description = IntentDescription("Play or pause the Gītā recitation (Shravan).")
+  static let isDiscoverable = false
+  @MainActor func perform() async throws -> some IntentResult {
+    if !(await WidgetsBridge.toggle()) { WidgetsBridge.markListenInactive() }
+    return .result()
+  }
+}
+
+// MARK: - Spotlight (docs/PRD_v14.md section 6)
+
+/// Every verse in iPhone search, indexed on the phone with Core Spotlight
+/// from what Flutter sends (the dataset translation). A tapped result
+/// opens that verse. No network.
+final class SpotlightPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
+  private static let domain = "verses"
+  private static let stampKey = "spotlight_stamp"
+
+  private let channel: FlutterMethodChannel
+  private var pending: String?
+  private var flutterReady = false
+
+  private init(channel: FlutterMethodChannel) {
+    self.channel = channel
+  }
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(
+      name: "com.onescrollgita.app/spotlight",
+      binaryMessenger: registrar.messenger()
+    )
+    let instance = SpotlightPlugin(channel: channel)
+    registrar.addMethodCallDelegate(instance, channel: channel)
+    registrar.addSceneDelegate(instance)
+    registrar.addApplicationDelegate(instance)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "stamp":
+      result(UserDefaults.standard.string(forKey: Self.stampKey))
+    case "replace":
+      guard
+        let a = call.arguments as? [String: Any],
+        let stamp = a["stamp"] as? String,
+        let items = a["items"] as? [[String: Any]]
+      else {
+        result(FlutterError(code: "args", message: nil, details: nil))
+        return
+      }
+      replace(stamp: stamp, items: items, result: result)
+    case "takeInitialVerse":
+      flutterReady = true
+      result(pending)
+      pending = nil
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func replace(stamp: String, items: [[String: Any]], result: @escaping FlutterResult) {
+    let searchable: [CSSearchableItem] = items.compactMap { d in
+      guard let id = d["id"] as? String else { return nil }
+      let attrs = CSSearchableItemAttributeSet(contentType: .text)
+      attrs.title = d["title"] as? String
+      attrs.contentDescription = d["text"] as? String
+      attrs.keywords = d["keywords"] as? [String]
+      return CSSearchableItem(uniqueIdentifier: id, domainIdentifier: Self.domain, attributeSet: attrs)
+    }
+    let index = CSSearchableIndex.default()
+    index.deleteSearchableItems(withDomainIdentifiers: [Self.domain]) { _ in
+      index.indexSearchableItems(searchable) { error in
+        DispatchQueue.main.async {
+          if error == nil { UserDefaults.standard.set(stamp, forKey: Self.stampKey) }
+          result(nil)
+        }
+      }
+    }
+  }
+
+  private func verseId(_ activity: NSUserActivity) -> String? {
+    guard activity.activityType == CSSearchableItemActionType else { return nil }
+    return activity.userInfo?[CSSearchableItemActivityIdentifier] as? String
+  }
+
+  private func deliver(_ id: String) {
+    if flutterReady {
+      channel.invokeMethod("open", arguments: id)
+    } else {
+      pending = id
+    }
+  }
+
+  // Launched from terminated by a Spotlight result.
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    if let id = connectionOptions?.userActivities.compactMap(verseId).first {
+      deliver(id)
+    }
+    return false
+  }
+
+  // Chosen while the app is in the background or already open.
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) -> Bool {
+    guard let id = verseId(userActivity) else { return false }
+    deliver(id)
+    return true
+  }
+
+  func application(
+    _ application: UIApplication,
+    continue userActivity: NSUserActivity,
+    restorationHandler: @escaping ([Any]) -> Void
+  ) -> Bool {
+    guard let id = verseId(userActivity) else { return false }
+    deliver(id)
+    return true
   }
 }

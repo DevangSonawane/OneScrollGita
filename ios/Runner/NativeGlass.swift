@@ -10,6 +10,10 @@ import UIKit
 //   as its bottom accessory.
 // - Reader top bar: chapter button, summary button, EN | हि (one glass group).
 // - Button: a glass (or plain) UIButton, optionally with a native menu.
+// - Switch: UISwitch for settings toggles.
+// - Toast pill: a glass capsule that drops in from the top (streak).
+// - Glass panel: the background of the Go to verse sheet (PRD_v14 section 9);
+//   Flutter draws the sheet's content on top.
 // - Action sheet: UIAlertController for long-press menus.
 
 enum NativeGlass {
@@ -30,6 +34,9 @@ enum NativeGlass {
       add("native_reader_bar") { NativeReaderBarView(frame: $0, channel: $1, args: $2) }
       add("native_button") { NativeButtonView(frame: $0, channel: $1, args: $2) }
       add("native_segmented") { NativeSegmentedView(frame: $0, channel: $1, args: $2) }
+      add("native_switch") { NativeSwitchView(frame: $0, channel: $1, args: $2) }
+      add("native_toast") { NativeToastView(frame: $0, channel: $1, args: $2) }
+      add("native_glass_panel") { NativeGlassPanelView(frame: $0, channel: $1, args: $2) }
     }
     if let r = registry.registrar(forPlugin: "NativeActionSheet") {
       NativeActionSheet.register(with: r)
@@ -400,6 +407,10 @@ final class NativeReaderBarView: NativeChannelView {
   private let info = UIButton(configuration: .glass())
   private let languageGlass = UIVisualEffectView(effect: UIGlassEffect())
   private let language = UISegmentedControl(items: ["EN", "हि"])
+  /// While reading down the page the three controls melt into this one
+  /// small pill with the verse number (PRD_v14 section 7).
+  private let compact = UIButton(configuration: .glass())
+  private var collapsed = false
 
   override func setUp() {
     group.frame = host.bounds
@@ -408,6 +419,9 @@ final class NativeReaderBarView: NativeChannelView {
     group.contentView.addSubview(chapter)
     group.contentView.addSubview(info)
     group.contentView.addSubview(languageGlass)
+    group.contentView.addSubview(compact)
+    compact.alpha = 0
+    compact.addAction(UIAction { [weak self] _ in self?.send("tap", "expand") }, for: .primaryActionTriggered)
     languageGlass.contentView.addSubview(language)
     languageGlass.cornerConfiguration = .capsule()
 
@@ -421,15 +435,57 @@ final class NativeReaderBarView: NativeChannelView {
     host.onLayout = { [weak self] in self?.layout() }
   }
 
+  /// Where the small pill sits: centred, as wide as its verse number.
+  private func compactFrame() -> CGRect {
+    let b = host.bounds
+    let fit = compact.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: b.height))
+    let w = min(max(fit.width, 72), b.width)
+    return CGRect(x: (b.width - w) / 2, y: 0, width: w, height: b.height)
+  }
+
   private func layout() {
     let b = host.bounds
     let h = b.height
+    compact.frame = compactFrame()
+    if collapsed {
+      // Everything gathers into the small pill, so the glass merges there.
+      let c = compact.frame
+      for v in [chapter, info, languageGlass] as [UIView] { v.frame = c }
+      language.frame = languageGlass.bounds.insetBy(dx: 4, dy: 4)
+      return
+    }
     let fit = language.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: h))
     let segW = max(fit.width + 8, 92)
     languageGlass.frame = CGRect(x: b.width - segW, y: 0, width: segW, height: h)
     language.frame = languageGlass.bounds.insetBy(dx: 4, dy: 4)
     info.frame = CGRect(x: b.width - segW - 8 - h, y: 0, width: h, height: h)
     chapter.frame = CGRect(x: 0, y: 0, width: max(0, b.width - segW - h - 16), height: h)
+  }
+
+  private func setCollapsed(_ value: Bool) {
+    guard value != collapsed else { return }
+    collapsed = value
+    let full: [UIView] = [chapter, info, languageGlass]
+    let change = {
+      self.layout()
+      for v in full { v.alpha = value ? 0 : 1 }
+      self.compact.alpha = value ? 1 : 0
+    }
+    for v in full { v.isUserInteractionEnabled = !value }
+    compact.isUserInteractionEnabled = value
+    if host.window == nil {
+      change()
+    } else if UIAccessibility.isReduceMotionEnabled {
+      // Reduced motion: a cross-fade, no movement.
+      layout()
+      UIView.animate(withDuration: 0.2) {
+        for v in full { v.alpha = value ? 0 : 1 }
+        self.compact.alpha = value ? 1 : 0
+      }
+    } else {
+      UIView.animate(springDuration: 0.45, bounce: 0.2, animations: change)
+    }
+    UIAccessibility.post(notification: .layoutChanged, argument: nil)
   }
 
   override func apply(_ a: [String: Any]) {
@@ -458,6 +514,27 @@ final class NativeReaderBarView: NativeChannelView {
 
     language.selectedSegmentIndex = (a["language"] as? String) == "hi" ? 1 : 0
     language.selectedSegmentTintColor = tint?.withAlphaComponent(0.25)
+
+    var k = UIButton.Configuration.glass()
+    k.title = a["verse"] as? String
+    k.baseForegroundColor = .label
+    k.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { t in
+      var t = t
+      t.font = UIFont.preferredFont(forTextStyle: .subheadline).withWeight(.semibold)
+      return t
+    }
+    compact.configuration = k
+    compact.accessibilityLabel = a["compactLabel"] as? String
+    setCollapsed((a["collapsed"] as? NSNumber)?.boolValue ?? false)
+  }
+}
+
+private extension UIFont {
+  func withWeight(_ weight: UIFont.Weight) -> UIFont {
+    let d = fontDescriptor.addingAttributes([
+      .traits: [UIFontDescriptor.TraitKey.weight: weight],
+    ])
+    return UIFont(descriptor: d, size: pointSize)
   }
 }
 
@@ -584,6 +661,149 @@ final class NativeSegmentedView: NativeChannelView {
       control.selectedSegmentTintColor = NativeGlass.color(a["tint"])?.withAlphaComponent(0.25)
     }
     control.accessibilityLabel = a["label"] as? String
+  }
+}
+
+// MARK: - Switch
+
+/// Apple's UISwitch (Liquid Glass thumb on iOS 26), for settings toggles.
+@available(iOS 26.0, *)
+final class NativeSwitchView: NativeChannelView {
+  private let control = UISwitch()
+
+  override func setUp() {
+    host.addSubview(control)
+    control.addAction(UIAction { [weak self] _ in
+      guard let self = self else { return }
+      self.send("toggle", self.control.isOn)
+    }, for: .valueChanged)
+    host.onLayout = { [weak self] in
+      guard let self = self else { return }
+      let fit = self.control.intrinsicContentSize
+      let b = self.host.bounds
+      self.control.frame = CGRect(
+        x: (b.width - fit.width) / 2,
+        y: (b.height - fit.height) / 2,
+        width: fit.width,
+        height: fit.height
+      )
+      self.report(CGSize(width: fit.width, height: max(b.height, 44)))
+    }
+  }
+
+  override func apply(_ a: [String: Any]) {
+    let on = (a["value"] as? NSNumber)?.boolValue ?? false
+    if control.isOn != on { control.setOn(on, animated: control.window != nil) }
+    control.isEnabled = (a["enabled"] as? NSNumber)?.boolValue ?? true
+    control.onTintColor = NativeGlass.color(a["tint"])
+    control.accessibilityLabel = a["label"] as? String
+  }
+}
+
+// MARK: - Toast pill
+
+/// A glass capsule with a symbol, a title and a softer line, like the
+/// system's own banners. A tap sends "tap".
+@available(iOS 26.0, *)
+final class NativeToastView: NativeChannelView {
+  private let glass: UIVisualEffectView = {
+    let effect = UIGlassEffect()
+    effect.isInteractive = true
+    return UIVisualEffectView(effect: effect)
+  }()
+  private let icon = UIImageView()
+  private let title = UILabel()
+  private let subtitle = UILabel()
+  private let row = UIStackView()
+  private var maxWidth: CGFloat = 360
+  private var bounced = false
+
+  override func setUp() {
+    glass.cornerConfiguration = .capsule()
+    host.addSubview(glass)
+    icon.contentMode = .scaleAspectFit
+    icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .subheadline, scale: .medium)
+    icon.setContentHuggingPriority(.required, for: .horizontal)
+    title.font = .systemFont(ofSize: 15, weight: .semibold)
+    title.textColor = .label
+    subtitle.font = .systemFont(ofSize: 15, weight: .regular)
+    subtitle.textColor = .secondaryLabel
+    title.setContentCompressionResistancePriority(.required, for: .horizontal)
+    for l in [title, subtitle] {
+      l.numberOfLines = 1
+      l.lineBreakMode = .byTruncatingTail
+    }
+    row.axis = .horizontal
+    row.alignment = .center
+    row.spacing = 8
+    row.setCustomSpacing(10, after: icon)
+    for v in [icon, title, subtitle] { row.addArrangedSubview(v) }
+    glass.contentView.addSubview(row)
+    glass.isAccessibilityElement = true
+    glass.accessibilityTraits = .button
+    glass.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+    host.onLayout = { [weak self] in self?.layout() }
+    // One bounce of the symbol when the pill first appears. Symbol effects
+    // follow the system Reduce Motion setting on their own.
+    host.onWindow = { [weak self] in
+      guard let self = self, !self.bounced, self.host.window != nil else { return }
+      self.bounced = true
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+        self.icon.addSymbolEffect(.bounce, options: .nonRepeating)
+      }
+    }
+  }
+
+  @objc private func tapped() { send("tap") }
+
+  private func layout() {
+    let b = host.bounds
+    let pad: CGFloat = 18
+    let fit = row.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+    let width = min(fit.width + pad * 2, maxWidth)
+    glass.frame = b
+    row.frame = CGRect(x: pad, y: 0, width: max(b.width - pad * 2, 0), height: b.height)
+    report(CGSize(width: width, height: max(b.height, 44)))
+  }
+
+  override func apply(_ a: [String: Any]) {
+    if let w = (a["maxWidth"] as? NSNumber)?.doubleValue { maxWidth = CGFloat(w) }
+    icon.image = NativeGlass.image(a["symbol"])
+    icon.tintColor = NativeGlass.color(a["tint"])
+    icon.isHidden = icon.image == nil
+    title.text = a["title"] as? String
+    subtitle.text = a["subtitle"] as? String
+    subtitle.isHidden = (subtitle.text ?? "").isEmpty
+    glass.accessibilityLabel = a["label"] as? String
+  }
+}
+
+// MARK: - Glass panel
+
+/// One plain glass surface, tinted with the app's surface colour so the
+/// content on it stays warm and readable. Takes no touches: Flutter hit
+/// tests the sheet's content and keeps this view out of it.
+@available(iOS 26.0, *)
+final class NativeGlassPanelView: NativeChannelView {
+  private let glass = UIVisualEffectView(effect: UIGlassEffect())
+
+  override func setUp() {
+    host.isUserInteractionEnabled = false
+    glass.isUserInteractionEnabled = false
+    glass.clipsToBounds = true
+    glass.layer.cornerCurve = .continuous
+    host.addSubview(glass)
+    host.onLayout = { [weak self] in
+      guard let self = self else { return }
+      self.glass.frame = self.host.bounds
+    }
+  }
+
+  override func apply(_ a: [String: Any]) {
+    let effect = UIGlassEffect()
+    effect.tintColor = NativeGlass.color(a["fill"])
+    glass.effect = effect
+    glass.layer.cornerRadius = CGFloat((a["radius"] as? NSNumber)?.doubleValue ?? 28)
   }
 }
 

@@ -5,12 +5,14 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import '../../domain/audio/audio.dart';
 import 'audio_engine.dart';
+import 'now_playing_art.dart';
 
 /// Real playback: streams from the audio host through just_audio, with the
 /// system media session (lock screen, notification, Dynamic Island) from
 /// just_audio_background. `JustAudioBackground.init` runs in main().
 class JustAudioEngine implements AudioEngine {
-  JustAudioEngine(this.baseUrl) {
+  JustAudioEngine(this.baseUrl, {NowPlayingArt? art})
+    : _art = art ?? NowPlayingArt() {
     _subs = [
       _p.positionStream.listen((_) => _emit()),
       _p.playerStateStream.listen((s) {
@@ -33,6 +35,7 @@ class JustAudioEngine implements AudioEngine {
   }
 
   final String baseUrl;
+  final NowPlayingArt _art;
   final _p = AudioPlayer();
   final _states = StreamController<EngineState>.broadcast();
   final _events = StreamController<EngineEvent>.broadcast(sync: true);
@@ -68,6 +71,14 @@ class JustAudioEngine implements AudioEngine {
     _completed = false;
     _seeking = true;
     _lastIndex = index;
+    // The chapter's cover on the lock screen and in the Dynamic Island.
+    final covers = <int, Uri?>{};
+    for (final t in tracks) {
+      final ch = NowPlayingArt.chapterOf(t.verseId);
+      if (ch != null && !covers.containsKey(ch)) {
+        covers[ch] = await _art.forChapter(ch);
+      }
+    }
     await _p.setAudioSources(
       [
         for (final t in tracks)
@@ -80,6 +91,7 @@ class JustAudioEngine implements AudioEngine {
                   : 'Bhagavad-gītā ${t.label}',
               artist: t.phase.label,
               album: 'Shravan',
+              artUri: covers[NowPlayingArt.chapterOf(t.verseId)],
             ),
           ),
       ],

@@ -30,7 +30,7 @@ String? _readerVerse(WidgetTester tester) {
 void main() {
   test('types are unique and stable', () {
     final types = QuickAction.values.map((a) => a.type).toSet();
-    expect(types, hasLength(5));
+    expect(types, hasLength(6));
     expect(
       types.every((t) => t.startsWith('com.onescrollgita.app.quick.')),
       isTrue,
@@ -102,6 +102,14 @@ void main() {
     );
     expect(list.kind, LibraryKind.bookmarks);
     expect(app.container.read(bookmarksProvider).value ?? const [], isEmpty);
+  });
+
+  testWidgets('the streak control opens Profile', (tester) async {
+    final channel = FakeQuickActionsChannel();
+    final app = await pumpApp(tester, quickActions: channel);
+    channel.choose(QuickAction.streak.type);
+    await settle(tester, 5);
+    expect(_location(app), '/profile');
   });
 
   testWidgets('a shortcut that launched the app is handled once', (

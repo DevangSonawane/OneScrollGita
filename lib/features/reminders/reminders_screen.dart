@@ -52,7 +52,11 @@ class RemindersScreen extends ConsumerWidget {
         children: [
           SettingsRow(
             title: 'Daily reminder',
-            trailing: Switch(value: on, onChanged: ctl.setEnabled),
+            trailing: AppSwitch(
+              label: 'Daily reminder',
+              value: on,
+              onChanged: ctl.setEnabled,
+            ),
             onTap: () => ctl.setEnabled(!on),
             showChevron: false,
           ),
@@ -106,7 +110,8 @@ class RemindersScreen extends ConsumerWidget {
           SettingsRow(
             title: 'Streak nudge in the evening',
             subtitle: 'Only on days you have not read yet',
-            trailing: Switch(
+            trailing: AppSwitch(
+              label: 'Streak nudge in the evening',
               value: s.streakNudgeEnabled,
               onChanged: on ? ctl.setStreakNudge : null,
             ),
@@ -125,7 +130,8 @@ class RemindersScreen extends ConsumerWidget {
           ),
           SettingsRow(
             title: 'Verse of the day notifications',
-            trailing: Switch(
+            trailing: AppSwitch(
+              label: 'Verse of the day notifications',
               value: s.verseNotifsEnabled,
               onChanged: on ? ctl.setVerseNotifs : null,
             ),

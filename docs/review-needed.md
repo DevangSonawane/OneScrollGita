@@ -238,3 +238,33 @@ Users reported not getting reminders. Code fixes: reminder channels are now high
 | Custom store listings (3, saved, not submitted) | Play Console > Store listings | Hindi, audio and As It Is keyword listings. Submit after today's listing review is approved. |
 | Promo video (reviewed: false) | `store/video/promo-play-2026-11-28.mp4` | Upload to YouTube (unlisted or public), then paste the link in the listing Video field. |
 | Review replies and featuring pitch (reviewed: false) | `docs/play-outreach-drafts.md` | Approve before they are posted. |
+
+## v13 prototype: cinematic first launch
+
+| Item | Where | What to check |
+| --- | --- | --- |
+| Scene captions (reviewed:false) | `lib/features/first_launch/welcome_screen.dart` → `_captions` | "Kurukshetra · before dawn", "Arjuna lowers his bow", "Time stands still", "Krishna begins to teach", "Listen". |
+| Whole prototype | `docs/PRD_v13.md` | Approve the look, the art choice and the swipe on a real phone before release. |
+
+## Pricing change, 2026-11-29 (reviewed: false)
+
+- Listen unlock card: "Chapter 1 is free to hear. Every chapter with Shravan."
+- App Store, `sadhak_monthly` display name and description: "Sadhak Monthly" /
+  "Shloka trainer, notes and journal, month by month."
+- Release notes draft (both stores): "New monthly plans: Sadhak and Shravan are now ₹79 a month or
+  ₹499 a year. Chapter 1 of Shravan is free to hear."
+- Play release notes, hi-IN: "नए मासिक प्लान: साधक और श्रवण अब ₹79 प्रति माह या ₹499 प्रति वर्ष।
+  श्रवण का पहला अध्याय मुफ़्त सुनें।" (en-GB uses the English line above.)
+
+## v13 first launch: the Kurukshetra journey (2026-11-29, docs/PRD_v13.md revision 2)
+
+| Item | Where | What to check |
+| --- | --- | --- |
+| Journey wording (reviewed: false), D7 | `lib/features/first_launch/welcome_screen.dart` | "Kurukshetra." / "Before dawn, two armies wait." / "Scroll to begin"; "Between them, one chariot." / "A warrior who cannot go on."; "And Krishna begins to speak."; "The song of God." / "N verses, one conversation." (N counted from the dataset); "Hear it." / "The Gita begins with this verse."; "Read it." / "Slowly, once."; "Come back tomorrow." / reminder sentence / "I'll come back on my own". English only for now. |
+| Opening verse, D1 | same file | 1.1 is heard and read (and counts day 1). Say if you want another verse. |
+| Art (reviewed: false), D2 | `lib/features/first_launch/kurukshetra_journey.dart` | Drawn in code, original, filmic (backlit silhouettes, depth of field, haze, grain): field, armies, chariot, horses, Krishna (profile, crown, peacock feather, scarf, hand raised; conch on beat 4) and Arjuna (seated, head bowed). Check the depiction feels right and respectful. Screenshots: `test/widget/screenshots/journey_contact_sheet.png`. |
+| First-launch sounds (reviewed: false), D8 | `assets/sounds/conch.m4a` | Synthesised by Claude (`tool/make_first_launch_sounds.py`, no samples; it also makes a flame sound, not used). Listen on a phone. |
+| Sound on a real iPhone | first launch, then Shravan | With sound on: the conch mixes with music already playing. After first launch, play Shravan and check the lock screen / Now Playing controls still work (the app resets the audio session when first launch ends). |
+| Journey film | `assets/journey/` (90 frames, 5.3 MB, 1280 × 720) | From the owner's first Gemini video, landscape, dissolve cut out. Gemini's visible sparkle mark was removed (ffmpeg delogo, bottom-right) at the owner's request; the owner says Google allowed it (2026-11-29). Keep that permission on file. Google's invisible SynthID watermark remains. Check the scrub on a real phone. |
+| Free preview verse 2.47 (owner, 2026-11-29) | `previewVerseId` in `lib/application/audio_providers.dart` | Everyone hears 2.47 once in first launch, without Shravan. Check the audio host has chapter 2's recordings, and that a free chapter 2 sample fits the pricing note ("Chapter 1 is free to hear"). |
+| Notification pop-up in first launch (owner, 2026-11-29) | `welcome_screen.dart` `_finish` | The system's permission pop-up appears straight after Read, with no screen of our own first. iOS asks only once: a "Don't Allow" can only be changed in iPhone Settings. |

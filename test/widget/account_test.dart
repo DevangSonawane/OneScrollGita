@@ -155,7 +155,7 @@ void main() {
     await settle(tester);
     expect(auth.signOuts, 1);
     expect(app.container.read(settingsProvider).firstLaunchDone, isFalse);
-    expect(find.text('Begin'), findsOneWidget);
+    expect(find.text('Kurukshetra.'), findsOneWidget);
   });
 
   testWidgets('Account: sign out and delete', (tester) async {

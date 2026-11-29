@@ -125,6 +125,12 @@ opened verse so any verse opens instantly), with `VerseSnapPhysics`
     (owner, 2026-11-22: "liquid glass" like the tab bar, not tinted).
   - Segmented controls (owner, 2026-11-22): Home EN | हि (in a glass
     capsule), Profile Translation and Theme (the system control).
+- Owner asked (2026-11-29), iOS 26+ only, Flutter versions as fallback:
+  - Settings toggles (Profile, Reminders): Apple's `UISwitch`.
+  - The streak popup becomes a glass pill at the top (like the system's
+    own banners): flame, "Good work", "4-day streak". Tap closes it.
+    Sharing stays on the Profile streak card. Fallback: the same pill in
+    Flutter glass.
 - Tab taps give a light selection haptic, as the Flutter pill did; so do
   the native segmented controls.
 - Native code lives in ios/Runner/NativeGlass.swift.
@@ -147,6 +153,7 @@ opened verse so any verse opens instantly), with `VerseSnapPhysics`
 - [x] Tab order Home, Gita, Listen, Profile; native mini player, reader
       top bar, "…" menu, action sheet, Continue button (section 4e; tests).
 - [x] Native segmented controls (Home, Profile) and tab haptics (tests).
+- [x] Native switches and the top streak pill (section 4e; tests).
 - [ ] Native tab bar checked on a real iOS 26 iPhone.
 - [x] Long-verse flick skip (single scroller; tests for flicks, a new swipe
       from the bottom, and short verses).

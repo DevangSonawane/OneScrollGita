@@ -101,3 +101,18 @@ enum PopupKind { goodWork, milestone, comeback }
   }
   return (kind: PopupKind.goodWork, milestone: null);
 }
+
+/// What the streak widget gets (PRD_v14 section 3): days read up to
+/// [today], newest first, at most [max]. Only dates, nothing else.
+List<String> streakWidgetDays(
+  Iterable<ReadDay> days,
+  String today, {
+  int max = 400,
+}) {
+  final set = <String>{
+    for (final d in days)
+      if (parseDateKey(d.date) != null && d.date.compareTo(today) <= 0) d.date,
+  };
+  final list = set.toList()..sort((a, b) => b.compareTo(a));
+  return list.take(max).toList();
+}

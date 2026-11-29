@@ -2,19 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/review_providers.dart';
-import '../../application/scripture_providers.dart';
 import '../../application/streak_providers.dart';
-import '../../core/design/copy_on_tap.dart' show showToast;
+import '../../core/design/glass.dart';
 import '../../core/design/motion.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
-import 'completion_share.dart';
 
-/// Shows the "Good work" popup above the nav pill (PRD_v2 section 4). A
-/// small solid card that never blocks swiping or scrolling.
+/// Shows the "Good work" pill at the top of the screen (PRD_v2 section 4;
+/// owner, 2026-11-29: a glass pill like the system banners). It never
+/// blocks swiping or scrolling.
 class StreakPopupHost extends ConsumerStatefulWidget {
   const StreakPopupHost({super.key, required this.child});
 
@@ -61,26 +62,22 @@ class _StreakPopupHostState extends ConsumerState<StreakPopupHost> {
   @override
   Widget build(BuildContext context) {
     final motion = Motion.of(context);
-    final bottom =
-        MediaQuery.paddingOf(context).bottom +
-        NavBarMetrics.bottomGap +
-        NavBarMetrics.height +
-        Space.s12;
+    final top = MediaQuery.paddingOf(context).top + ToastMetrics.topGap;
     final data = _shown;
     return Stack(
       children: [
         widget.child,
         if (data != null)
           Positioned(
-            left: NavBarMetrics.sideMargin,
-            right: NavBarMetrics.sideMargin,
-            bottom: bottom,
+            left: Space.s16,
+            right: Space.s16,
+            top: top,
             child: IgnorePointer(
               ignoring: !_visible,
               child: AnimatedSlide(
                 offset: _visible || motion.reduced
                     ? Offset.zero
-                    : const Offset(0, 0.3),
+                    : const Offset(0, -1.5),
                 duration: motion.sheet,
                 curve: AppCurves.standard,
                 child: AnimatedOpacity(
@@ -89,26 +86,8 @@ class _StreakPopupHostState extends ConsumerState<StreakPopupHost> {
                   onEnd: () {
                     if (!_visible && mounted) setState(() => _shown = null);
                   },
-                  child: _PopupCard(
-                    data: data,
-                    onTap: _dismiss,
-                    onShare: () async {
-                      _dismiss();
-                      try {
-                        await shareCompletion(
-                          context,
-                          data.stats,
-                          ref.read(todayProvider),
-                        );
-                      } catch (_) {
-                        if (context.mounted) {
-                          showToast(
-                            context,
-                            'Could not share. Please try again.',
-                          );
-                        }
-                      }
-                    },
+                  child: Center(
+                    child: StreakPill(data: data, onTap: _dismiss),
                   ),
                 ),
               ),
@@ -119,65 +98,98 @@ class _StreakPopupHostState extends ConsumerState<StreakPopupHost> {
   }
 }
 
-class _PopupCard extends StatelessWidget {
-  const _PopupCard({
-    required this.data,
-    required this.onTap,
-    required this.onShare,
-  });
+/// "Good work · 4-day streak" in a glass capsule at the top, like the
+/// system's own banners (owner, 2026-11-29). Apple's glass on iOS 26+.
+class StreakPill extends ConsumerWidget {
+  const StreakPill({super.key, required this.data, required this.onTap});
 
   final StreakPopupData data;
   final VoidCallback onTap;
-  final VoidCallback onShare;
+
+  static String streakText(int days) =>
+      days <= 1 ? 'Streak started' : '$days-day streak';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final subtitle = streakText(data.stats.currentStreak);
+    final label = '${data.title}. $subtitle. ${data.body}';
+    if (useNativeGlass(context, ref)) {
+      return Semantics(
+        liveRegion: true,
+        button: true,
+        label: label,
+        child: NativePlatformView(
+          viewType: 'native_toast',
+          size: const Size(ToastMetrics.maxWidth, ToastMetrics.height),
+          sizeFromNative: (width: true, height: false),
+          params: {
+            'title': data.title,
+            'subtitle': subtitle,
+            'symbol': 'flame.fill',
+            'label': label,
+            'maxWidth': ToastMetrics.maxWidth,
+          },
+          onEvent: (method, _) {
+            if (method == 'tap') onTap();
+          },
+        ),
+      );
+    }
     final c = AppColors.of(context);
     final ui = UiStyles(c);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: NavBarMetrics.maxWidth),
-        child: Semantics(
-          liveRegion: true,
-          container: true,
-          child: Material(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(Radii.card),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(Radii.card),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.s16,
-                  Space.s12,
-                  Space.s8,
-                  Space.s12,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Radii.card),
-                  border: Border.all(color: c.hairline),
-                  boxShadow: Elevation.soft(c),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            data.streakLine,
-                            style: ui.label(size: 13, color: c.accentText),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(data.title, style: ui.label(size: 16)),
-                          const SizedBox(height: 2),
-                          Text(data.body, style: ui.body(size: 14)),
-                        ],
-                      ),
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: ToastMetrics.maxTextScale,
+      child: Semantics(
+        liveRegion: true,
+        container: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: ToastMetrics.maxWidth),
+          child: GlassLayer(
+            child: GlassShape(
+              radius: ToastMetrics.height / 2,
+              child: Pressable(
+                onTap: onTap,
+                semanticLabel: label,
+                radius: ToastMetrics.height / 2,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: ToastMetrics.height,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.s16,
+                      vertical: Space.s8,
                     ),
-                    TextButton(onPressed: onShare, child: const Text('Share')),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          LucideIcons.flame,
+                          size: ToastMetrics.icon,
+                          color: c.accent,
+                        ),
+                        const SizedBox(width: Space.s8),
+                        Flexible(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: data.title,
+                                  style: ui.label(size: ToastMetrics.text),
+                                ),
+                                TextSpan(
+                                  text: '  $subtitle',
+                                  style: ui.body(size: ToastMetrics.text),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -14,6 +14,8 @@ import 'package:versescroll/app/app.dart';
 import 'package:versescroll/features/gita/reader_screen.dart';
 import 'package:versescroll/application/audio_providers.dart';
 import 'package:versescroll/application/auth_providers.dart';
+import 'package:versescroll/application/cinema_sound_providers.dart';
+import 'package:versescroll/data/platform/cinema_sounds.dart';
 import 'package:versescroll/data/auth/auth_gateway.dart';
 import 'package:versescroll/application/core_providers.dart';
 import 'package:versescroll/data/audio/audio_catalog.dart';
@@ -99,6 +101,10 @@ Future<TestApp> pumpApp(
   /// A stand-in for the home-screen widget store (null: the real one, whose
   /// platform calls fail quietly in tests).
   HomeWidgetRepository? homeWidgets,
+
+  /// A stand-in for the first-launch sounds (null: the real one; without
+  /// the owner's files it reports none and plays nothing).
+  CinemaSounds? cinemaSounds,
 }) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   tester.view.devicePixelRatio = 1;
@@ -165,6 +171,8 @@ Future<TestApp> pumpApp(
       ),
       if (homeWidgets != null)
         homeWidgetRepositoryProvider.overrideWithValue(homeWidgets),
+      if (cinemaSounds != null)
+        cinemaSoundsProvider.overrideWithValue(cinemaSounds),
     ],
   );
   addTearDown(() async {
@@ -182,6 +190,28 @@ Future<TestApp> pumpApp(
 
 /// Lets database streams deliver (they complete on real microtasks) and
 /// animations finish.
+/// First launch (PRD_v13 revision 2): taps the journey's "next" chevron
+/// [times] times (the story beats 0 to 3), letting each glide finish.
+Future<void> nextBeat(WidgetTester tester, [int times = 1]) async {
+  for (var i = 0; i < times; i++) {
+    await tester.tap(find.byTooltip('Next').hitTestable().first);
+    await settle(tester, 4);
+  }
+}
+
+/// First launch: taps [f] on the journey. No ensureVisible: on a PageView
+/// it would scroll to another beat.
+Future<void> tapJourney(WidgetTester tester, Finder f) async {
+  await tester.tap(f);
+  await settle(tester, 4);
+}
+
+/// First launch: from the opening beat to "Read it." (verse 1.1).
+Future<void> journeyToRead(WidgetTester tester) async {
+  await nextBeat(tester, 4);
+  await tapJourney(tester, find.text('Continue'));
+}
+
 Future<void> settle(WidgetTester tester, [int rounds = 3]) async {
   for (var i = 0; i < rounds; i++) {
     await tester.runAsync(

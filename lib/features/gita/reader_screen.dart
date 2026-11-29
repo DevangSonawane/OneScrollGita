@@ -236,6 +236,7 @@ class ReaderScreenState extends ConsumerState<ReaderScreen>
       index: index,
       currentChapter: _chapter ?? 1,
       currentId: current?.id,
+      nativeGlass: useNativeGlass(context, ref),
     );
     if (picked == null || picked == current?.id) return;
     final sameChapter = chapterOfId(picked) == _chapter;
@@ -441,8 +442,16 @@ class _TopBar extends ConsumerWidget {
             'chapterLabel': _chapterLabel,
             'infoLabel': 'Summary of chapter ${chapter.number}',
             'language': lang,
+            // Reading down the page: one small pill (PRD_v14 section 7).
+            'collapsed': !ref.watch(navBarVisibleProvider),
+            'verse': entry.label,
+            'compactLabel':
+                'Verse ${entry.label}. Show chapter, summary and language',
           },
           onEvent: (method, args) {
+            if (method == 'tap' && args == 'expand') {
+              ref.read(navBarVisibleProvider.notifier).show();
+            }
             if (method == 'tap' && args == 'chapter') onChapterTap();
             if (method == 'tap' && args == 'info') {
               openSummary(context, chapter.number);

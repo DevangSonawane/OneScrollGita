@@ -123,4 +123,19 @@ void main() {
       expect(c.milestone, 7);
     });
   });
+
+  test('streak widget days: read dates only, newest first, none ahead', () {
+    final list = streakWidgetDays(const [
+      ReadDay('2026-03-08', 2),
+      ReadDay('2026-03-10', 1),
+      ReadDay('2026-03-10', 3),
+      ReadDay('2026-03-11', 1),
+      ReadDay('nonsense', 1),
+    ], '2026-03-10');
+    expect(list, ['2026-03-10', '2026-03-08']);
+    expect(
+      streakWidgetDays(const [ReadDay('2026-03-09', 1)], '2026-03-10', max: 0),
+      isEmpty,
+    );
+  });
 }

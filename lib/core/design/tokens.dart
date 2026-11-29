@@ -142,6 +142,9 @@ abstract final class AppDurations {
   static const navHide = Duration(milliseconds: 200);
   static const savePulse = Duration(milliseconds: 200);
   static const droplet = Duration(milliseconds: 380);
+
+  /// A locked chapter's lock wiggles before the paywall (PRD_v14).
+  static const lockWiggle = Duration(milliseconds: 420);
   static const stagger = Duration(milliseconds: 60);
   static const positionDebounce = Duration(milliseconds: 600);
   static const historyDwell = Duration(seconds: 2);
@@ -413,6 +416,12 @@ abstract final class OnboardingMetrics {
   static const heroArtShort = 150.0;
   static const lotus = 52.0;
   static const lotusSmall = 48.0;
+
+  /// One slow breath of the sign-up lotus.
+  static const breath = Duration(milliseconds: 3200);
+
+  /// The lit diya above the reminder and sign-up steps (PRD_v13).
+  static const diyaSmall = 72.0;
   static const statNumber = 22.0;
   static const benefitIcon = 40.0;
   static const dayNumber = 72.0;
@@ -595,6 +604,29 @@ abstract final class PlayerMetrics {
 
 /// Listen library: the fanned chapter deck and the chapter tiles
 /// (owner reference, 2026-11-27).
+/// The native switch's starting width, until UIKit reports its own.
+abstract final class SwitchMetrics {
+  static const width = 64.0;
+}
+
+/// The native glass Go to verse sheet (PRD_v14 section 9): a floating panel
+/// inset from the screen edges, over a light scrim so the reader shows
+/// softly through it.
+abstract final class GlassSheetMetrics {
+  static const inset = 8.0;
+  static const scrim = Color(0x1F000000);
+}
+
+/// The glass pill that drops in from the top (streak).
+abstract final class ToastMetrics {
+  static const height = 48.0;
+  static const maxWidth = 360.0;
+  static const topGap = 8.0;
+  static const icon = 18.0;
+  static const text = 15.0;
+  static const maxTextScale = 1.6;
+}
+
 abstract final class ListenMetrics {
   /// Front card: share of the screen width, capped, and height / width.
   static const deckShare = 0.64;
@@ -615,13 +647,23 @@ abstract final class ListenMetrics {
   static const deckThrowTilt = 0.3;
   static const deckFlick = 500.0;
 
-  static const cardTitle = 22.0;
-  static const tileTitle = 19.0;
+  static const cardTitle = 17.0;
+  static const cardSubtitle = 13.0;
+  static const tileTitle = 14.0;
+  static const tileSubtitle = 11.0;
+  static const pillLabel = 14.0;
   static const tileWidth = 168.0;
   static const tileHeight = 216.0;
   static const numeral = 120.0;
   static const tileNumeral = 84.0;
   static const playDisc = 40.0;
+
+  /// The lock badge on the top right of chapters that need Shravan.
+  static const lockBadge = 32.0;
+  static const lockIcon = 16.0;
+
+  /// The lock's largest swing, in radians.
+  static const lockWiggleTurn = 0.3;
 
   static const dot = 7.0;
   static const dotActive = 16.0;
@@ -651,4 +693,100 @@ abstract final class ListenArtColors {
   static const pillBorder = Color(0x40FFFFFF);
   static const disc = Color(0xFFFFFFFF);
   static const discIcon = Color(0xFFA04A12);
+  static const lockBadge = Color(0x73000000);
+}
+
+/// The first-launch journey (PRD_v13 revision 2): timings and layout.
+abstract final class CinemaTokens {
+  /// The opening title lines appear one after another.
+  static const lineDelay = Duration(milliseconds: 900);
+  static const lineFade = Duration(milliseconds: 800);
+  static const lineRise = 12.0;
+
+  /// A tap on the "next" chevron glides to the next beat.
+  static const beatGlide = Duration(milliseconds: 1100);
+
+  /// The paper panel under Hear, Read and the reminder: its share of the
+  /// screen (larger on short screens and at large text).
+  static const panelShare = 0.58;
+  static const panelShareCompact = 0.7;
+
+  /// The least height a panel below the film needs to be usable.
+  static const panelMin = 280.0;
+
+  /// The film (owner's video): its shape, the most of the screen height
+  /// its window may take, and the blur of the ambience around it.
+  static const filmAspect = 16 / 9;
+  static const frameShare = 0.42;
+  static const ambientBlur = 36.0;
+
+  /// Room for a story beat's words under the film, when the two are
+  /// centred together on the screen.
+  static const storyBlock = 200.0;
+
+  /// The scrubber under the film.
+  static const scrubberHeight = 3.0;
+
+  static const titleSize = 30.0;
+  static const subtitleSize = 17.0;
+  static const chevron = 56.0;
+}
+
+/// The first-launch journey art (PRD_v13 revision 2), painted in code.
+abstract final class JourneyTokens {
+  static const nightTop = Color(0xFF0B1028);
+  static const nightMid = Color(0xFF1F1E43);
+  static const nightLow = Color(0xFF4A3550);
+  static const dawnTop = Color(0xFF233765);
+  static const dawnMid = Color(0xFFB4677A);
+  static const dawnLow = Color(0xFFF6B26B);
+  static const sunCore = Color(0xFFFFEBC2);
+  static const sunGlow = Color(0xFFFFB55E);
+  static const hillNight = Color(0xFF2A2440);
+  static const hillDawn = Color(0xFF6E4A5E);
+  static const groundFar = Color(0xFF3A2838);
+  static const groundLit = Color(0xFF8A5A4A);
+  static const groundNear = Color(0xFF1C1219);
+  static const silhouette = Color(0xFF150D14);
+  static const silhouetteFar = Color(0xFF2A1A24);
+  static const haze = Color(0xFF7C5E78);
+  static const rim = Color(0xFFFFC978);
+  static const halo = Color(0xFFFFE2A8);
+  static const feather = Color(0xFF2F8C86);
+  static const featherEye = Color(0xFF1B3F8F);
+  static const star = Color(0xFFF4F1FF);
+  static const conch = Color(0xFFFFF4E2);
+  static const bannerSaffron = Color(0xFFE0782F);
+  static const bannerCrimson = Color(0xFF9A2F2F);
+  static const dust = Color(0xFFFFE2B0);
+  static const vignette = Color(0xFF05030A);
+  static const silhouetteDeep = Color(0xFF0B0609);
+  static const lightWrap = Color(0xFF5A3020);
+  static const rimHot = Color(0xFFFFE6B0);
+  static const sunWhite = Color(0xFFFFF8EA);
+  static const scarf = Color(0xFF2A1218);
+  static const garland = Color(0xFF8A3A2A);
+  static const featherBarb = Color(0xFF2E6B4E);
+  static const featherGold = Color(0xFFB8A040);
+  static const conchShade = Color(0xFFD9C3A0);
+  static const cloudNight = Color(0xFF2B2A4A);
+  static const cloudGold = Color(0xFFF7B46A);
+  static const cloudRose = Color(0xFFC77A8A);
+  static const groundMid = Color(0xFF4A2E2A);
+  static const dustCloud = Color(0xFFB08060);
+  static const flareWarm = Color(0xFFFFC27A);
+  static const flareTeal = Color(0xFF7FD0C8);
+  static const flareRose = Color(0xFFFF9A9A);
+  static const gradeWarm = Color(0xFFFFB070);
+  static const gradeCool = Color(0xFF14303C);
+  static const grain = Color(0x1AFFFFFF);
+
+  /// Words over the art, and the scrim that keeps them legible.
+  static const title = Color(0xFFFFF4E4);
+  static const subtitle = Color(0xFFF0D9C0);
+  static const scrim = Color(0xFF0A0610);
+
+  /// The dark veil over the blurred ambience around the film.
+  static const ambientTop = Color(0x8C0A0610);
+  static const ambientBottom = Color(0xD90A0610);
 }

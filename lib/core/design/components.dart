@@ -242,6 +242,48 @@ class SettingsRow extends StatelessWidget {
   }
 }
 
+/// An on/off toggle. On iOS 26+ it is Apple's UISwitch with its Liquid
+/// Glass thumb (docs/PRD_v7.md section 4e); elsewhere the Flutter switch.
+class AppSwitch extends ConsumerWidget {
+  const AppSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.label,
+  });
+
+  final bool value;
+
+  /// Null disables the switch.
+  final ValueChanged<bool>? onChanged;
+
+  /// What the switch turns on or off, for screen readers.
+  final String label;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!useNativeGlass(context, ref)) {
+      return Switch(value: value, onChanged: onChanged);
+    }
+    return Semantics(
+      toggled: value,
+      enabled: onChanged != null,
+      label: label,
+      child: NativePlatformView(
+        viewType: 'native_switch',
+        size: const Size(SwitchMetrics.width, Touch.minTarget),
+        sizeFromNative: (width: true, height: false),
+        params: {'value': value, 'enabled': onChanged != null, 'label': label},
+        onEvent: (method, args) {
+          if (method == 'toggle' && args is bool && args != value) {
+            onChanged?.call(args);
+          }
+        },
+      ),
+    );
+  }
+}
+
 class Choice<T> {
   const Choice(this.value, this.label, {this.semanticLabel});
   final T value;
@@ -515,6 +557,7 @@ Future<T?> showAppBottomSheet<T>(
   builder,
   double initialSize = 0.85,
   double maxSize = 0.85,
+  bool nativeGlass = false,
 }) {
   final motion = Motion.of(context);
   return showModalBottomSheet<T>(
@@ -522,6 +565,11 @@ Future<T?> showAppBottomSheet<T>(
     isScrollControlled: true,
     useSafeArea: true,
     useRootNavigator: true,
+    // iOS 26 glass (PRD_v14 section 9): the sheet draws its own panel.
+    backgroundColor: nativeGlass ? Colors.transparent : null,
+    elevation: nativeGlass ? 0 : null,
+    shape: nativeGlass ? const RoundedRectangleBorder() : null,
+    barrierColor: nativeGlass ? GlassSheetMetrics.scrim : null,
     sheetAnimationStyle: AnimationStyle(
       duration: motion.sheet,
       reverseDuration: AppDurations.base,
@@ -535,25 +583,38 @@ Future<T?> showAppBottomSheet<T>(
       snap: true,
       builder: (context, controller) {
         final c = AppColors.of(context);
-        return Column(
+        final handle = SizedBox(
+          width: 40,
+          height: 5,
+          child: ColoredBox(color: c.hairline),
+        );
+        final column = Column(
           children: [
-            GlassLayer(
-              strength: GlassStrength.light,
-              child: Padding(
+            if (nativeGlass)
+              // One glass surface only: the handle is plain on the panel.
+              Padding(
                 padding: const EdgeInsets.only(top: Space.s8),
                 child: ExcludeSemantics(
-                  child: GlassShape(
-                    radius: 3,
-                    shadow: false,
-                    child: SizedBox(
-                      width: 40,
-                      height: 5,
-                      child: ColoredBox(color: c.hairline),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                    child: handle,
+                  ),
+                ),
+              )
+            else
+              GlassLayer(
+                strength: GlassStrength.light,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: Space.s8),
+                  child: ExcludeSemantics(
+                    child: GlassShape(
+                      radius: 3,
+                      shadow: false,
+                      child: handle,
                     ),
                   ),
                 ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Space.readingSide,
@@ -572,9 +633,53 @@ Future<T?> showAppBottomSheet<T>(
             Expanded(child: builder(context, controller)),
           ],
         );
+        if (!nativeGlass) return column;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            GlassSheetMetrics.inset,
+            0,
+            GlassSheetMetrics.inset,
+            GlassSheetMetrics.inset,
+          ),
+          child: Stack(
+            children: [
+              const Positioned.fill(child: _GlassSheetPanel()),
+              MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: column,
+              ),
+            ],
+          ),
+        );
       },
     ),
   );
+}
+
+/// The native glass behind a glass sheet (`NativeGlassPanelView`). Takes no
+/// touches, so dragging anywhere on the sheet still moves it.
+class _GlassSheetPanel extends StatelessWidget {
+  const _GlassSheetPanel();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final g = GlassTokens.of(context);
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, box) => NativePlatformView(
+          viewType: 'native_glass_panel',
+          params: {
+            'radius': Radii.sheet,
+            'fill': c.surface.withValues(alpha: g.lightTintOpacity).toARGB32(),
+          },
+          onEvent: (_, _) {},
+          size: box.biggest,
+        ),
+      ),
+    );
+  }
 }
 
 /// Row used by Favourites, Bookmarks and History.

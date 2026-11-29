@@ -286,7 +286,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 SettingsRow(
                   title: 'Simplified glass',
                   subtitle: 'Solid controls instead of glass',
-                  trailing: Switch(
+                  trailing: AppSwitch(
+                    label: 'Simplified glass',
                     value: settings.simplifiedGlass,
                     onChanged: notifier.setSimplifiedGlass,
                   ),
@@ -359,7 +360,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   SettingsRow(
                     title: 'Pretend Shravan (debug)',
                     subtitle: 'Unlocks Listen in debug builds only.',
-                    trailing: Switch(
+                    trailing: AppSwitch(
+                      label: 'Pretend Shravan (debug)',
                       value: pretendShravan,
                       onChanged: (v) => ref
                           .read(shravanEntitlementProvider.notifier)
@@ -373,7 +375,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   SettingsRow(
                     title: 'Pretend premium (debug)',
                     subtitle: 'Debug builds only. Never in release.',
-                    trailing: Switch(
+                    trailing: AppSwitch(
+                      label: 'Pretend premium (debug)',
                       value: pretendPremium,
                       onChanged: _setPretend,
                     ),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/core_providers.dart';
 import '../application/premium_providers.dart';
 import '../application/quick_actions.dart';
+import '../application/spotlight.dart';
 import '../application/reminder_providers.dart';
 import '../application/scripture_providers.dart';
 import '../application/watch_sync.dart';
@@ -38,6 +39,8 @@ class _GitaAppState extends ConsumerState<GitaApp> with WidgetsBindingObserver {
       ref.listenManual(watchSyncProvider, (_, _) {});
       // iOS Home Screen Quick Actions (long-press the app icon).
       ref.read(quickActionsProvider);
+      // iPhone search: every verse (PRD_v14 section 6).
+      ref.read(spotlightProvider);
       _startReminders().ignore();
       // Starts listening to the store (pending purchases complete here) and
       // re-checks the Sadhak plan. Offline keeps the cached state.

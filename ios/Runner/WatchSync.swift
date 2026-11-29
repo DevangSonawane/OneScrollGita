@@ -19,7 +19,14 @@ final class WatchSync: NSObject, WCSessionDelegate {
 
   private static let storeKey = "watch_sync_state"
   private var session: WCSession? {
-    WCSession.isSupported() ? WCSession.default : nil
+    #if targetEnvironment(simulator)
+      // Simulator without a paired watch: launch with
+      // SIMCTL_CHILD_GITA_NO_WATCH=1 to leave WatchConnectivity alone.
+      if ProcessInfo.processInfo.environment["GITA_NO_WATCH"] == "1" {
+        return nil
+      }
+    #endif
+    return WCSession.isSupported() ? WCSession.default : nil
   }
 
   /// Starts the session at launch, so the watch's "send me the latest"

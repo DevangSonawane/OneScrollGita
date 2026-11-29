@@ -54,6 +54,9 @@ Future<String?> quickActionRoute(Ref ref, QuickAction action) async {
       return reader((await ref.read(dailyEntryProvider.future)).id);
     case QuickAction.randomVerse:
       return reader(await randomVerseId(ref));
+    case QuickAction.streak:
+      // The streak card sits at the top of Profile.
+      return '/profile';
     case QuickAction.bookmarks:
       // The bookmarks list shows its own empty state when there are none.
       return '/profile/bookmarks';

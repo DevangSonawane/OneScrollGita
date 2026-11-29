@@ -141,7 +141,10 @@ void main() {
       await c.read(paywallControllerProvider(Package.sadhak).notifier).buy();
       await flush();
       expect(g.bought, [SadhakProducts.lifetime]);
-      expect(c.read(paywallControllerProvider(Package.sadhak)).status, PaywallStatus.success);
+      expect(
+        c.read(paywallControllerProvider(Package.sadhak)).status,
+        PaywallStatus.success,
+      );
     });
 
     test('cancel goes quietly back to the plans', () async {
@@ -175,7 +178,9 @@ void main() {
       final (c, _, _) = await setup(gateway: FakePurchaseGateway(owned: {}));
       c.listen(paywallControllerProvider(Package.sadhak), (_, _) {});
       await flush();
-      await c.read(paywallControllerProvider(Package.sadhak).notifier).restore();
+      await c
+          .read(paywallControllerProvider(Package.sadhak).notifier)
+          .restore();
       final s = c.read(paywallControllerProvider(Package.sadhak));
       expect(s.status, PaywallStatus.ready);
       expect(s.message, contains('No earlier Sadhak purchase'));
@@ -187,8 +192,13 @@ void main() {
       );
       c.listen(paywallControllerProvider(Package.sadhak), (_, _) {});
       await flush();
-      await c.read(paywallControllerProvider(Package.sadhak).notifier).restore();
-      expect(c.read(paywallControllerProvider(Package.sadhak)).status, PaywallStatus.success);
+      await c
+          .read(paywallControllerProvider(Package.sadhak).notifier)
+          .restore();
+      expect(
+        c.read(paywallControllerProvider(Package.sadhak)).status,
+        PaywallStatus.success,
+      );
       expect(repo.entitlementCache, Entitlement.premium);
     });
   });

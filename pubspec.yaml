@@ -61,6 +61,7 @@ dependencies:
   google_sign_in: ^7.2.0
   sign_in_with_apple: ^8.2.0
   in_app_review: ^2.0.12
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -88,6 +89,12 @@ flutter:
     - assets/banners/
     - assets/chapter_art/
     - assets/feelings/
+    # First-launch sound (PRD_v13 D8): conch.m4a,
+    # synthesised by tool/make_first_launch_sounds.py.
+    - assets/sounds/
+    # First-launch film frames (PRD_v13 revision 3), made from the owner's
+    # video by tool/make_journey_frames.sh. Empty: the painted scene shows.
+    - assets/journey/
   fonts:
     - family: Literata
       fonts:

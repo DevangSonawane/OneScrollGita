@@ -19,15 +19,18 @@ import '../summary/summary_screen.dart';
 /// "Go to verse" (PRD_v7 section 3): a reference box ("2.47"), the chapters
 /// with their reading progress, and the chosen chapter's verses (read ones
 /// tinted, the current one outlined, favourites marked). Returns the id of
-/// the chosen verse.
+/// the chosen verse. With [nativeGlass] (iOS 26) the sheet floats as one
+/// native glass panel; its content stays solid (PRD_v14 section 9).
 Future<String?> showGoToVerseSheet(
   BuildContext context, {
   required ChaptersIndex index,
   required int currentChapter,
   String? currentId,
+  bool nativeGlass = false,
 }) => showAppBottomSheet<String>(
   context,
   title: 'Go to verse',
+  nativeGlass: nativeGlass,
   builder: (context, controller) => _GoToVerse(
     index: index,
     currentChapter: currentChapter,

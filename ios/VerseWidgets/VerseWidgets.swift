@@ -250,12 +250,14 @@ private struct DailyView: View {
       )
       .lockAwareBackground(family)
       .widgetURL(openURL(entry.verse?.id))
+    } else if #available(iOSApplicationExtension 17.0, *) {
+      DailyHomeAdaptive(entry: entry, family: family) { homeBody }
     } else {
       homeBody
     }
   }
 
-  private var homeBody: some View {
+  fileprivate var homeBody: some View {
     VStack(alignment: .leading, spacing: 0) {
       Header(text: "VERSE OF THE DAY")
       Text(entry.verse?.text ?? "Open One Scroll Gita to load today's verse.")
@@ -274,6 +276,38 @@ private struct DailyView: View {
   }
 }
 
+/// StandBy (PRD_v14 section 4): iPhone on its side while charging. iOS
+/// drops the card background there; the verse gets larger text to read
+/// from across the room. Same dataset text and reference.
+@available(iOSApplicationExtension 17.0, *)
+private struct DailyHomeAdaptive<Regular: View>: View {
+  let entry: DailyEntry
+  let family: WidgetFamily
+  @ViewBuilder let regular: () -> Regular
+  @Environment(\.showsWidgetContainerBackground) private var showsBackground
+
+  var body: some View {
+    if !showsBackground && family == .systemSmall {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(entry.verse?.text ?? "Open One Scroll Gita to load today's verse.")
+          .font(.system(size: 18, weight: .medium))
+          .lineSpacing(2)
+          .minimumScaleFactor(0.7)
+          .foregroundColor(.white)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        Text(entry.verse.map { "Bhagavad-gītā \($0.label)" } ?? appName)
+          .font(.system(size: 13, weight: .semibold))
+          .foregroundColor(.widgetAccent)
+          .padding(.top, 6)
+      }
+      .containerBackground(Color.black, for: .widget)
+      .widgetURL(openURL(entry.verse?.id))
+    } else {
+      regular()
+    }
+  }
+}
+
 struct DailyVerseWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "DailyVerseWidget", provider: DailyProvider()) { entry in
@@ -282,6 +316,196 @@ struct DailyVerseWidget: Widget {
     .configurationDisplayName("Verse of the day")
     .description("Today's verse from the Bhagavad-gītā. Changes every day.")
     .supportedFamilies(families([.systemSmall, .systemMedium, .systemLarge], lock: true))
+  }
+}
+
+// MARK: - Streak (PRD_v14 section 3)
+
+/// Days read come from the app (`streak_days`, newest first). The widget
+/// counts the streak itself with the app's rule (lib/domain/streak.dart:
+/// today, or else yesterday, then each day before), so it stays right
+/// after midnight without the app.
+private enum StreakStore {
+  static func days() -> Set<String> {
+    guard
+      let raw = UserDefaults(suiteName: appGroup)?.string(forKey: "streak_days"),
+      let data = raw.data(using: .utf8),
+      let list = try? JSONDecoder().decode([String].self, from: data)
+    else { return [] }
+    return Set(list)
+  }
+
+  static func streak(on day: Date, read: Set<String>) -> Int {
+    let cal = Calendar.current
+    var cursor = cal.startOfDay(for: day)
+    if !read.contains(dayString(cursor)) {
+      guard let y = cal.date(byAdding: .day, value: -1, to: cursor) else { return 0 }
+      cursor = y
+    }
+    var n = 0
+    while read.contains(dayString(cursor)) {
+      n += 1
+      guard let prev = cal.date(byAdding: .day, value: -1, to: cursor) else { break }
+      cursor = prev
+    }
+    return n
+  }
+
+  /// The last 7 days, oldest first, ending on [day].
+  static func week(ending day: Date, read: Set<String>) -> [Bool] {
+    let cal = Calendar.current
+    let start = cal.startOfDay(for: day)
+    return (0..<7).reversed().map { back in
+      let d = cal.date(byAdding: .day, value: -back, to: start) ?? start
+      return read.contains(dayString(d))
+    }
+  }
+}
+
+private struct StreakEntry: TimelineEntry {
+  let date: Date
+  let streak: Int
+  let week: [Bool]
+}
+
+private struct StreakProvider: TimelineProvider {
+  static func entry(_ day: Date, _ read: Set<String>) -> StreakEntry {
+    StreakEntry(
+      date: day,
+      streak: StreakStore.streak(on: day, read: read),
+      week: StreakStore.week(ending: day, read: read))
+  }
+
+  func placeholder(in context: Context) -> StreakEntry {
+    StreakEntry(date: Date(), streak: 4, week: [false, false, false, true, true, true, true])
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (StreakEntry) -> Void) {
+    completion(Self.entry(Date(), StreakStore.days()))
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<StreakEntry>) -> Void) {
+    // A new entry each midnight; the app reloads the widget after a read.
+    let read = StreakStore.days()
+    let cal = Calendar.current
+    let now = Date()
+    var entries = [Self.entry(now, read)]
+    var day = cal.startOfDay(for: now)
+    for _ in 0..<7 {
+      guard let next = cal.date(byAdding: .day, value: 1, to: day) else { break }
+      day = next
+      entries.append(Self.entry(day, read))
+    }
+    completion(Timeline(entries: entries, policy: .atEnd))
+  }
+}
+
+private let streakURL = URL(string: "gitaapp://open/profile")!
+
+/// "4-day streak". Calm, as in PRD_v2: no countdown, no warnings.
+private func streakText(_ n: Int) -> String {
+  n == 0 ? "Read a verse to begin" : (n == 1 ? "Streak started" : "\(n)-day streak")
+}
+
+private struct WeekDots: View {
+  let week: [Bool]
+  var size: CGFloat = 9
+  var tint: Color = .widgetAccent
+  var body: some View {
+    HStack(spacing: size * 0.6) {
+      ForEach(Array(week.enumerated()), id: \.offset) { _, read in
+        Circle()
+          .fill(read ? tint : Color.clear)
+          .overlay(Circle().stroke(read ? tint : tint.opacity(0.35), lineWidth: 1.5))
+          .frame(width: size, height: size)
+      }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Read on \(week.filter { $0 }.count) of the last 7 days")
+  }
+}
+
+private struct StreakView: View {
+  let entry: StreakEntry
+  @Environment(\.widgetFamily) private var family
+
+  var body: some View {
+    Group {
+      if #available(iOSApplicationExtension 16.0, *), isLockScreen(family) {
+        lock.lockAwareBackground(family)
+      } else {
+        small.widgetBackground()
+      }
+    }
+    .widgetURL(streakURL)
+  }
+
+  private var small: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: 5) {
+        Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold))
+        Header(text: "STREAK")
+      }
+      .foregroundColor(.widgetAccent)
+      Spacer(minLength: 4)
+      if entry.streak > 0 {
+        Text("\(entry.streak)")
+          .font(.system(size: 44, weight: .bold, design: .rounded))
+          .foregroundColor(.widgetText)
+          .minimumScaleFactor(0.6)
+          .lineLimit(1)
+        Text("day streak")
+          .font(.system(size: 13, weight: .medium))
+          .foregroundColor(.widgetTextSecondary)
+      } else {
+        Text("Read a verse to begin")
+          .font(.system(size: 15, weight: .semibold))
+          .foregroundColor(.widgetText)
+          .lineLimit(3)
+      }
+      Spacer(minLength: 6)
+      WeekDots(week: entry.week)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @available(iOSApplicationExtension 16.0, *)
+  @ViewBuilder private var lock: some View {
+    switch family {
+    case .accessoryCircular:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Image(systemName: "flame.fill")
+            .font(.system(size: 13, weight: .semibold))
+            .widgetAccentable()
+          Text("\(entry.streak)")
+            .font(.system(size: 18, weight: .bold, design: .rounded))
+        }
+      }
+      .accessibilityLabel(streakText(entry.streak))
+    case .accessoryInline:
+      Label(streakText(entry.streak), systemImage: "flame.fill")
+    default:
+      VStack(alignment: .leading, spacing: 4) {
+        Label(streakText(entry.streak), systemImage: "flame.fill")
+          .font(.system(size: 14, weight: .semibold))
+          .widgetAccentable()
+        WeekDots(week: entry.week, size: 8, tint: .primary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
+
+struct StreakWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "StreakWidget", provider: StreakProvider()) { entry in
+      StreakView(entry: entry)
+    }
+    .configurationDisplayName("Streak")
+    .description("Your reading streak and the last 7 days.")
+    .supportedFamilies(families([.systemSmall], lock: true))
   }
 }
 
@@ -405,6 +629,10 @@ private struct ListenState: Decodable {
   let title: String
   let label: String
   let lang: String?
+  /// Audio is loaded in the app, so the widget may play and pause in place
+  /// (PRD_v14 section 5).
+  var active: Bool? = nil
+  var playing: Bool? = nil
 }
 
 private func readListen() -> ListenState? {
@@ -464,16 +692,17 @@ private extension Color {
   static let onCoverSoft = Color.white.opacity(0.88)
 }
 
-/// The white disc with a play triangle.
+/// The white disc with a play (or pause) symbol.
 private struct PlayDisc: View {
   let size: CGFloat
+  var playing = false
   var body: some View {
     ZStack {
       Circle().fill(Color.white)
-      Image(systemName: "play.fill")
+      Image(systemName: playing ? "pause.fill" : "play.fill")
         .font(.system(size: size * 0.4, weight: .bold))
         .foregroundColor(.widgetAccent)
-        .offset(x: size * 0.04)
+        .offset(x: playing ? 0 : size * 0.04)
     }
     .frame(width: size, height: size)
     .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
@@ -489,6 +718,24 @@ private struct CoverScrim: View {
         .init(color: .black.opacity(0.75), location: 1),
       ],
       startPoint: .top, endPoint: .bottom)
+  }
+}
+
+/// While Shravan audio is loaded in the app (iOS 17+), [content] is a real
+/// play/pause button; otherwise it is plain and the tap opens the app at
+/// Start Listening, where the app decides (PRD_v11, PRD_v14 section 5).
+private struct ToggleOrOpen<Content: View>: View {
+  let state: ListenState
+  @ViewBuilder let content: () -> Content
+
+  var body: some View {
+    if #available(iOSApplicationExtension 17.0, *), state.active == true {
+      Button(intent: ToggleListeningIntent()) { content() }
+        .buttonStyle(.plain)
+        .accessibilityLabel(state.playing == true ? "Pause" : "Play")
+    } else {
+      content()
+    }
   }
 }
 
@@ -519,7 +766,7 @@ private struct ListenView: View {
           .font(.system(size: 13, weight: .semibold))
           .foregroundColor(.onCover)
         Spacer()
-        PlayDisc(size: 34)
+        ToggleOrOpen(state: s) { PlayDisc(size: 34, playing: s.playing == true) }
       }
       Spacer(minLength: 0)
       Text(s.title)
@@ -570,14 +817,17 @@ private struct ListenView: View {
           .foregroundColor(.widgetTextSecondary)
           .lineLimit(1)
         Spacer(minLength: 4)
-        HStack(spacing: 6) {
-          Image(systemName: "play.fill").font(.system(size: 11, weight: .bold))
-          Text("Play").font(.system(size: 13, weight: .semibold))
+        ToggleOrOpen(state: s) {
+          HStack(spacing: 6) {
+            Image(systemName: s.playing == true ? "pause.fill" : "play.fill")
+              .font(.system(size: 11, weight: .bold))
+            Text(s.playing == true ? "Pause" : "Play").font(.system(size: 13, weight: .semibold))
+          }
+          .foregroundColor(.white)
+          .padding(.horizontal, 14)
+          .padding(.vertical, 7)
+          .background(Capsule().fill(Color.widgetAccent))
         }
-        .foregroundColor(.white)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 7)
-        .background(Capsule().fill(Color.widgetAccent))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -670,6 +920,17 @@ struct StartListeningIntent: AppIntent {
   func perform() async throws -> some IntentResult { .result() }
 }
 
+/// The Listen widget's play/pause (PRD_v14 section 5). iOS runs the app's
+/// copy of this intent (ios/Runner/AppDelegate.swift) in the app, which
+/// asks Flutter; this copy only declares it to the widget.
+@available(iOSApplicationExtension 17.0, *)
+struct ToggleListeningIntent: AudioPlaybackIntent {
+  static let title: LocalizedStringResource = "Play or Pause Listening"
+  static let description = IntentDescription("Play or pause the Gītā recitation (Shravan).")
+  static let isDiscoverable = false
+  func perform() async throws -> some IntentResult { .result() }
+}
+
 @available(iOSApplicationExtension 18.0, *)
 struct TodaysVerseControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
@@ -735,12 +996,47 @@ struct ListenControl: ControlWidget {
   }
 }
 
+@available(iOSApplicationExtension 16.0, *)
+struct OpenStreakIntent: AppIntent {
+  static let title: LocalizedStringResource = "Open Streak"
+  static let description = IntentDescription("Open your reading streak in One Scroll Gita.")
+  static let openAppWhenRun = true
+  func perform() async throws -> some IntentResult { .result() }
+}
+
+/// The streak in Control Center (PRD_v14 section 3), counted like the
+/// streak widget. The app asks iOS to refresh it after each read.
+@available(iOSApplicationExtension 18.0, *)
+struct StreakControlValue: ControlValueProvider {
+  var previewValue: Int { 4 }
+  func currentValue() async throws -> Int {
+    StreakStore.streak(on: Date(), read: StreakStore.days())
+  }
+}
+
+@available(iOSApplicationExtension 18.0, *)
+struct StreakControl: ControlWidget {
+  var body: some ControlWidgetConfiguration {
+    StaticControlConfiguration(
+      kind: "com.onescrollgita.app.control.streak",
+      provider: StreakControlValue()
+    ) { streak in
+      ControlWidgetButton(action: OpenStreakIntent()) {
+        Label(streakText(streak), systemImage: "flame.fill")
+      }
+    }
+    .displayName("Streak")
+    .description("Your reading streak in One Scroll Gita.")
+  }
+}
+
 @main
 struct VerseWidgetsBundle: WidgetBundle {
   var body: some Widget {
     DailyVerseWidget()
     RecentWidget()
     ListenWidget()
+    StreakWidget()
     // Control Center (iOS 18+). Older iOS versions get the widgets only.
     if #available(iOSApplicationExtension 18.0, *) {
       TodaysVerseControl()
@@ -748,6 +1044,7 @@ struct VerseWidgetsBundle: WidgetBundle {
       ContinueReadingControl()
       BookmarksControl()
       ListenControl()
+      StreakControl()
     }
   }
 }

@@ -33,6 +33,18 @@ final audioCatalogProvider = Provider<AudioCatalog>(
   ),
 );
 
+/// Whether [chapter] needs Shravan to hear (chapter 1 is free). Same check
+/// as `AudioController.lockedFor`, but rebuilds when the entitlement changes.
+final chapterLockedProvider = Provider.family<bool, int>(
+  (ref, chapter) =>
+      !ref.watch(audioCatalogProvider).isPlaceholder &&
+      !canListen(
+        ListenFeature.recitation,
+        ref.watch(shravanEntitlementProvider),
+        chapter: chapter,
+      ),
+);
+
 /// A chapter's length and planned download size.
 final chapterAudioInfoProvider =
     FutureProvider.family<({int ms, int bytes}), int>((ref, chapter) async {
@@ -507,8 +519,9 @@ class PretendDownloads extends Notifier<Map<int, double>> {
 // translation, played once. It never touches the Listen queue or the saved
 // listening place.
 
-/// The verse the first-launch preview plays.
-const previewVerseId = 'bg-01-001';
+/// The verse the first-launch preview plays and shows: Krishna's words
+/// (owner, 2026-11-29: "some other shloka said by Krishna", not 1.1).
+const previewVerseId = 'bg-02-047';
 
 enum VersePreviewStatus { idle, loading, playing, paused, done, failed }
 
@@ -552,7 +565,7 @@ class VersePreview extends Notifier<VersePreviewState> {
     return const VersePreviewState();
   }
 
-  /// Fetches the recording list and loads 1.1 into the player ahead of
+  /// Fetches the recording list and loads the verse into the player ahead of
   /// time (from the start of first launch), so Play starts at once.
   /// Safe to call more than once; a failure is retried on the next call.
   Future<bool> prepare() => _preparing ??= _load().then((ok) {

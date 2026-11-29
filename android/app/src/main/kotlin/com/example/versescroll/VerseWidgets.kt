@@ -183,3 +183,102 @@ class ListenWidget : HomeWidgetProvider() {
         }
     }
 }
+
+/**
+ * Streak (PRD_v14 section 8). The app stores the days read (`streak_days`,
+ * local yyyy-MM-dd, newest first); the widget counts the streak itself with
+ * the app's rule (lib/domain/streak.dart: today, or else yesterday, then each
+ * day before), so it stays right after midnight without the app. Calm wording,
+ * as in PRD_v2: no countdown, no warnings.
+ */
+internal object StreakStore {
+    fun days(data: SharedPreferences): Set<String> {
+        val list = readArray(data, "streak_days")
+        return (0 until list.length()).map { list.optString(it) }.toSet()
+    }
+
+    fun streak(read: Set<String>, today: LocalDate = LocalDate.now()): Int {
+        var cursor = today
+        if (!read.contains(cursor.toString())) cursor = cursor.minusDays(1)
+        var n = 0
+        while (read.contains(cursor.toString())) {
+            n += 1
+            cursor = cursor.minusDays(1)
+        }
+        return n
+    }
+
+    /** The last 7 days, oldest first, ending today. */
+    fun week(read: Set<String>, today: LocalDate = LocalDate.now()): List<Boolean> =
+        (6 downTo 0).map { read.contains(today.minusDays(it.toLong()).toString()) }
+
+    fun text(context: Context, n: Int): String = when (n) {
+        0 -> context.getString(R.string.widget_streak_begin)
+        1 -> "Streak started"
+        else -> "$n-day streak"
+    }
+}
+
+internal fun streakIntent(context: Context): Intent =
+    Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("gitaapp://open/profile"),
+        context,
+        MainActivity::class.java,
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+class StreakWidget : HomeWidgetProvider() {
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+        widgetData: SharedPreferences,
+    ) {
+        val read = StreakStore.days(widgetData)
+        val streak = StreakStore.streak(read)
+        val week = StreakStore.week(read)
+        val dots = intArrayOf(
+            R.id.streak_dot_1, R.id.streak_dot_2, R.id.streak_dot_3, R.id.streak_dot_4,
+            R.id.streak_dot_5, R.id.streak_dot_6, R.id.streak_dot_7,
+        )
+        val tap = PendingIntent.getActivity(
+            context,
+            400,
+            streakIntent(context),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        for (id in appWidgetIds) {
+            val views = RemoteViews(context.packageName, R.layout.widget_streak)
+            if (streak > 0) {
+                views.setViewVisibility(R.id.streak_count, View.VISIBLE)
+                views.setTextViewText(R.id.streak_count, streak.toString())
+                views.setTextViewText(R.id.streak_caption, context.getString(R.string.widget_streak_days))
+            } else {
+                views.setViewVisibility(R.id.streak_count, View.GONE)
+                views.setTextViewText(R.id.streak_caption, context.getString(R.string.widget_streak_begin))
+            }
+            for (i in dots.indices) {
+                views.setImageViewResource(
+                    dots[i],
+                    if (week[i]) R.drawable.widget_dot_on else R.drawable.widget_dot_off,
+                )
+            }
+            views.setContentDescription(
+                R.id.streak_root,
+                StreakStore.text(context, streak) + ". Read on " + week.count { it } +
+                    " of the last 7 days",
+            )
+            views.setOnClickPendingIntent(R.id.streak_root, tap)
+            appWidgetManager.updateAppWidget(id, views)
+        }
+        // The Quick Settings tile shows the same count.
+        try {
+            android.service.quicksettings.TileService.requestListeningState(
+                context,
+                android.content.ComponentName(context, StreakTileService::class.java),
+            )
+        } catch (e: Exception) {
+            // The tile is not added; nothing to refresh.
+        }
+    }
+}

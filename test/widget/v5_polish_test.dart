@@ -9,7 +9,6 @@ import 'package:versescroll/features/trainer/word_bank.dart';
 import 'package:versescroll/domain/auth.dart';
 import 'package:versescroll/features/premium/paywall_screen.dart';
 import 'package:versescroll/features/home/home_extras.dart';
-import 'package:versescroll/features/first_launch/onboarding_demos.dart';
 import 'package:versescroll/app/router.dart';
 import 'package:versescroll/application/reminder_providers.dart';
 import 'package:versescroll/application/streak_providers.dart';
@@ -155,10 +154,9 @@ void main() {
     tester,
   ) async {
     final app = await pumpApp(tester, prefs: const {});
-    await tester.tap(find.text('Begin'));
-    await settle(tester);
-    expect(find.text('Your first verse'), findsOneWidget);
-    await tapVisible(tester, find.text('I have read it'));
+    await journeyToRead(tester);
+    expect(find.text('Read it.'), findsOneWidget);
+    await tapJourney(tester, find.text('I have read it'));
     // Owner, 2026-11-23: only the streak popup, no streak card here.
     expect(find.text('day streak'), findsNothing);
     expect(find.text('Day 1. A beginning.'), findsNothing);
@@ -168,39 +166,6 @@ void main() {
       () => app.container.read(activityRepositoryProvider).readDays(),
     );
     expect(days, hasLength(1));
-  });
-
-  testWidgets('first launch demos: swipe, fill a blank, play 1.1', (
-    tester,
-  ) async {
-    await pumpApp(tester, prefs: const {});
-    await tester.tap(find.text('Begin'));
-    await settle(tester);
-    await tapVisible(tester, find.text('I have read it'));
-    await tapVisible(tester, find.text('Continue'));
-
-    // Scrolling: real verses of chapter 2, one swipe moves to the next.
-    expect(find.text('Bhagavad-gītā 2.20'), findsOneWidget);
-    await tester.drag(find.byKey(ScrollDemo.cardKey), const Offset(0, -300));
-    await settle(tester);
-    expect(find.text('Bhagavad-gītā 2.21'), findsOneWidget);
-    await tapVisible(tester, find.text('Continue'));
-
-    // Sadhak: tapping a blank fills it.
-    expect(find.text('Bhagavad-gītā 2.47'), findsOneWidget);
-    expect(find.textContaining('0 of'), findsOneWidget);
-    // Sadhak: 3D word buttons; the right one fills the next blank.
-    await fillAllFromBank(tester);
-    expect(find.text('Every word in place'), findsOneWidget);
-    await tapVisible(tester, find.text('Continue'));
-
-    // Shravan: 1.1 plays (the silent pretend engine in tests).
-    expect(find.text('Bhagavad-gītā 1.1'), findsOneWidget);
-    await tapVisible(tester, find.byKey(ListenDemo.playKey));
-    expect(find.text('Sanskrit, then the translation'), findsOneWidget);
-    expect(find.bySemanticsLabel('Pause'), findsOneWidget);
-    await tapVisible(tester, find.byKey(ListenDemo.playKey));
-    expect(find.text('Paused'), findsOneWidget);
   });
 
   testWidgets('home: greeting, plan banners and short feeling cards', (

@@ -12,6 +12,7 @@ class HomeWidgetRepository {
   static const kDailyStamp = 'daily_verses_stamp';
   static const kHistory = 'history_items';
   static const kListen = 'listen_state';
+  static const kStreak = 'streak_days';
 
   static const _dailyProvider = 'com.example.versescroll.DailyVerseWidget';
   static const _historyProvider = 'com.example.versescroll.RecentWidget';
@@ -21,6 +22,8 @@ class HomeWidgetRepository {
   static const _dailyIos = 'DailyVerseWidget';
   static const _historyIos = 'RecentWidget';
   static const _listenIos = 'ListenWidget';
+  static const _streakIos = 'StreakWidget';
+  static const _streakProvider = 'com.example.versescroll.StreakWidget';
 
   Future<void>? _ready;
 
@@ -62,6 +65,18 @@ class HomeWidgetRepository {
     await HomeWidget.updateWidget(
       qualifiedAndroidName: _listenProvider,
       iOSName: _listenIos,
+    );
+  }
+
+  /// The streak widget (PRD_v14 section 3): the days read, as local
+  /// `yyyy-MM-dd`, newest first. The widget counts the streak itself so it
+  /// stays right after midnight without the app. iOS only for now.
+  Future<void> saveStreak(List<String> days) async {
+    await _init();
+    await HomeWidget.saveWidgetData(kStreak, jsonEncode(days));
+    await HomeWidget.updateWidget(
+      qualifiedAndroidName: _streakProvider,
+      iOSName: _streakIos,
     );
   }
 }

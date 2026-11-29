@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,15 +7,16 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../application/core_providers.dart';
 import '../../core/config/app_links.dart';
+import '../../core/design/motion.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../common/common_widgets.dart';
 import '../first_launch/onboarding_parts.dart';
-import '../first_launch/welcome_screen.dart';
 import '../premium/sadhak_art.dart';
 import 'sign_in_buttons.dart';
 
-/// The last step of first launch: sign in with Apple or Google (PRD_v9
+/// The last step of first launch (its own page after the journey, PRD_v13
+/// revision 3): sign in with Apple or Google (PRD_v9
 /// section 3). Owner decision (2026-11-22): this step has no "Not now";
 /// signing in finishes it and the router moves on.
 class SignUpScreen extends ConsumerWidget {
@@ -24,7 +27,6 @@ class SignUpScreen extends ConsumerWidget {
     final c = AppColors.of(context);
     final ui = UiStyles(c);
     void done() => ref.read(settingsProvider.notifier).finishAccountStep();
-    const total = WelcomeScreen.ownSteps + 1;
 
     return PopScope(
       canPop: false,
@@ -41,12 +43,7 @@ class SignUpScreen extends ConsumerWidget {
               child: ContentWidth(
                 child: Column(
                   children: [
-                    const SizedBox(
-                      height: Touch.minTarget,
-                      child: Center(
-                        child: OnboardingDots(index: total - 1, count: total),
-                      ),
-                    ),
+                    const SizedBox(height: Touch.minTarget),
                     Expanded(
                       child: LayoutBuilder(
                         builder: (context, constraints) =>
@@ -62,11 +59,7 @@ class SignUpScreen extends ConsumerWidget {
                                   child: StaggeredEntrance(
                                     children: [
                                       const SizedBox(height: Space.s16),
-                                      const Center(
-                                        child: LotusMark(
-                                          size: OnboardingMetrics.lotusSmall,
-                                        ),
-                                      ),
+                                      const Center(child: _BreathingLotus()),
                                       const SizedBox(height: Space.s16),
                                       Text(
                                         'ONE LAST STEP',
@@ -169,6 +162,65 @@ class SignUpScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The lotus, breathing slowly in a warm glow (still with reduced motion).
+class _BreathingLotus extends StatefulWidget {
+  const _BreathingLotus();
+
+  @override
+  State<_BreathingLotus> createState() => _BreathingLotusState();
+}
+
+class _BreathingLotusState extends State<_BreathingLotus>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _breath = AnimationController(
+    vsync: this,
+    duration: OnboardingMetrics.breath,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.of(context).reduced) {
+      _breath
+        ..stop()
+        ..value = 0.5;
+    } else if (!_breath.isAnimating) {
+      unawaited(_breath.repeat(reverse: true));
+    }
+  }
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PremiumColors.of(context);
+    return AnimatedBuilder(
+      animation: _breath,
+      builder: (context, child) {
+        final t = AppCurves.standard.transform(_breath.value);
+        return Container(
+          padding: const EdgeInsets.all(Space.s16),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: p.glow.withValues(alpha: 0.25 + 0.35 * t),
+                blurRadius: Space.s24 + Space.s16 * t,
+              ),
+            ],
+          ),
+          child: Transform.scale(scale: 1 + 0.06 * t, child: child),
+        );
+      },
+      child: const LotusMark(size: OnboardingMetrics.lotus),
     );
   }
 }
