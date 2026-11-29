@@ -101,3 +101,6 @@ referrer:
 - in_app_review needs `android.builtInKotlin=false` with the Kotlin plugin applied in app/build.gradle.kts (AGP 9).
 - Bundle: `flutter build appbundle --release --build-name=1.2.1 --build-number=13 --dart-define-from-file=auth.env.json`.
   Too large for browser automation; owner uploads it to the draft production release.
+- Owner uploaded the bundle. Release notes (en-GB, hi-IN; reviewed: false) added, 100% rollout, sent for
+  review 2026-11-29 14:2x IST. This restarted the 28 Nov store-listing review (owner chose to restart);
+  listing and release are now reviewed together. Managed publishing is off, so it goes live on approval.
