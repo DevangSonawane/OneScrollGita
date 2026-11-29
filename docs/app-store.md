@@ -131,3 +131,11 @@ Apple does not accept the 1080 x 1920 Play screenshots. Required:
   gita_watch.json at 422x514. Install a watchOS simulator before the next release and capture real ones.
 - Listing matched to Play (see store/app-store-listing-1.1.0.md), Hindi localization added.
 - Submitted for review 2026-11-29 10:09 IST, automatic release after approval.
+
+## Individual → organization conversion (requested 2026-11-29)
+
+- Goal: App Store developer name "Asynk" instead of "Aniket Jha" (owner decision: option 2, no app transfer).
+- Request sent from Aniket Jha's Apple account via Contact Us → Membership and Account → Program Enrolment.
+  Case ID 103027848116. Team ID 5MU65B6U3F stays the same; apps, subscriptions and Sign in with Apple IDs are unaffected.
+- Organization: Asynk, D-U-N-S 643783519 (same as the Google Play organization account).
+- Next: Apple emails/calls Aniket to verify; he may need to accept updated agreements in App Store Connect afterwards.
