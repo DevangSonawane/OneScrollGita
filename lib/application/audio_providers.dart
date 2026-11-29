@@ -250,7 +250,8 @@ class AudioController extends Notifier<AudioUiState> {
           return;
         }
         final ch = q?.chapter ?? 0;
-        if (ch > 0 && ch < chapterCount) {
+        // Without Shravan, listening stops after the free chapter.
+        if (ch > 0 && ch < chapterCount && !lockedFor(ch + 1)) {
           playChapter(ch + 1);
         } else {
           state = state.copyWith(finished: true, playing: false);
@@ -278,18 +279,19 @@ class AudioController extends Notifier<AudioUiState> {
         mode: mode,
       );
 
-  /// Whether Listen is locked (real recordings without Shravan). The silent
-  /// preview stays open in debug builds.
-  bool get locked =>
+  /// Whether [chapter] is locked (real recordings without Shravan; the free
+  /// chapter is always open). The silent preview stays open in debug builds.
+  bool lockedFor(int chapter) =>
       !ref.read(audioCatalogProvider).isPlaceholder &&
       !canListen(
         ListenFeature.recitation,
         ref.read(shravanEntitlementProvider),
+        chapter: chapter,
       );
 
   /// Plays [chapter] from [verseId] (or the start).
   Future<void> playChapter(int chapter, {String? verseId}) async {
-    if (locked) return;
+    if (lockedFor(chapter)) return;
     state = state.copyWith(loadingChapter: chapter);
     final ChapterQueue q;
     try {
@@ -415,6 +417,7 @@ class AudioController extends Notifier<AudioUiState> {
         !canListen(
           ListenFeature.narration,
           ref.read(shravanEntitlementProvider),
+          chapter: chapter,
         )) {
       return;
     }

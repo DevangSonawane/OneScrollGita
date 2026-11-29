@@ -41,6 +41,7 @@ class SummaryAudioBar extends ConsumerWidget {
         !canListen(
           ListenFeature.narration,
           ref.watch(shravanEntitlementProvider),
+          chapter: chapter,
         );
 
     return Container(

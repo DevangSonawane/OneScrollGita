@@ -51,8 +51,8 @@ it after v3 ships.
 | --- | --- | --- | --- |
 | 1 | Purchase library | Official `in_app_purchase` | No third-party server, no extra data sharing |
 | 2 | Receipt checking | On device only, no server | No backend. Some Android piracy is accepted |
-| 3 | Products | `sadhak_yearly` (auto-renewing yearly), `sadhak_lifetime` (non-consumable) | Indian users like a one-time option |
-| 4 | Prices | About ₹699 a year and ₹1,999 lifetime, **set by the owner in the stores** | The app always shows the store's localised price, never a hard-coded one |
+| 3 | Products | **Subscriptions only** (owner, 2026-11-29; replaces the one-time option): `sadhak_monthly` and `sadhak_yearly`, same ids on both stores, no free trial. The old `sadhak_lifetime` / `sadhak_lifetime_ios` are no longer sold but still recognised, so buyers keep Sadhak | Same shape as Shravan |
+| 4 | Prices | ₹79 a month and ₹499 a year (owner, 2026-11-29; was ₹699 a year and ₹1,999 lifetime), **set by the owner in the stores**. Existing subscribers moved to the lower price | The app always shows the store's localised price, never a hard-coded one |
 | 5 | Word meanings | Free, in the reader | They are scripture text |
 | 6 | Highlights | Free, unlimited, whole-verse, 4 colours | Easy to build; partial-text highlights are hard in Flutter |
 | 7 | Notes | One note per verse; free users get up to 10 notes | A taste before paying |

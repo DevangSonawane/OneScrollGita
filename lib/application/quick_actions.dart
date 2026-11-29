@@ -59,17 +59,19 @@ Future<String?> quickActionRoute(Ref ref, QuickAction action) async {
       return '/profile/bookmarks';
     case QuickAction.startListening:
       if (!AudioConfig.enabled) return '/home';
-      // Without Shravan: the paywall over the Listen tab, nothing plays
-      // (widgets and controls must not be a way around it, PRD_v11).
-      // With it: resume where listening stopped, or chapter 1.
+      // Resume where listening stopped, or chapter 1 (free to everyone).
+      // Without Shravan, a stopped place in a paid chapter opens the
+      // paywall over the Listen tab and nothing plays (widgets and controls
+      // must not be a way around it, PRD_v11).
+      final audio = ref.read(audioControllerProvider.notifier);
+      final place = audio.lastPlace;
       if (!canListen(
         ListenFeature.recitation,
         ref.read(shravanEntitlementProvider),
+        chapter: place?.chapter ?? freeListenChapter,
       )) {
         return shravanPaywallRoute;
       }
-      final audio = ref.read(audioControllerProvider.notifier);
-      final place = audio.lastPlace;
       // Loaded before the player opens, so it never flashes "Nothing is
       // playing" (playChapter returns once the chapter is loaded).
       await audio.playChapter(place?.chapter ?? 1, verseId: place?.verseId);

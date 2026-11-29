@@ -68,27 +68,25 @@ Entitlement resolveEntitlement({
   required bool debugBuild,
 }) => debugBuild && pretendPremium ? Entitlement.premium : cached;
 
-/// Store product ids (PRD_v3 section 2).
+/// Store product ids (PRD_v3 section 2). Sold as a monthly or yearly
+/// subscription (owner, 2026-11-29). Same subscription ids on both stores.
 abstract final class SadhakProducts {
+  static const monthly = 'sadhak_monthly';
   static const yearly = 'sadhak_yearly';
 
-  /// Lifetime unlock on Google Play.
+  /// The earlier one-time unlock on Google Play. No longer sold, but still
+  /// recognised so everyone who bought it keeps Sadhak.
   static const lifetime = 'sadhak_lifetime';
 
-  /// Lifetime unlock on the App Store. Apple never frees a deleted product
-  /// id, and `sadhak_lifetime` was taken there (2026-11-13). Each store
-  /// ignores the other store's id when queried.
+  /// The same on the App Store. Apple never frees a deleted product id, and
+  /// `sadhak_lifetime` was taken there (2026-11-13).
   static const lifetimeAppStore = 'sadhak_lifetime_ios';
 
-  static const all = {yearly, lifetime, lifetimeAppStore};
+  static const all = {monthly, yearly, lifetime, lifetimeAppStore};
 
-  /// The ids to show on the paywall for one store. The App Store still
-  /// returns the old `sadhak_lifetime` product, so asking for [all] there
-  /// listed two lifetime plans.
-  static Set<String> forStore({required bool appStore}) => {
-    yearly,
-    appStore ? lifetimeAppStore : lifetime,
-  };
+  /// The ids the paywall offers. Lifetime is not among them, even though the
+  /// stores may still return it.
+  static Set<String> forStore({required bool appStore}) => {monthly, yearly};
 }
 
 /// Shravan, the audio package (PRD_v4 section 7): a monthly or yearly
@@ -216,6 +214,6 @@ FreeTrial? parseTrialPeriod(String period) {
   });
 }
 
-/// Sorts plans in display order: yearly first, then lifetime.
+/// Sorts plans in display order: yearly first, then monthly, then lifetime.
 List<SadhakPlan> orderPlans(Iterable<SadhakPlan> plans) =>
     [...plans]..sort((a, b) => a.kind.index.compareTo(b.kind.index));

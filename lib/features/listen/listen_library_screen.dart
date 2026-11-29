@@ -35,7 +35,7 @@ class ListenLibraryScreen extends ConsumerWidget {
     String? verseId,
   }) async {
     final audio = ref.read(audioControllerProvider.notifier);
-    if (audio.locked) {
+    if (audio.lockedFor(chapter)) {
       await openShravanPaywall(context, reason: ListenFeature.recitation);
       return;
     }
@@ -83,9 +83,7 @@ class ListenLibraryScreen extends ConsumerWidget {
                   if (ref.read(audioCatalogProvider).isPlaceholder)
                     const _PreviewNote()
                   else if (ref.watch(
-                    shravanEntitlementProvider.select(
-                      (e) => !canListen(ListenFeature.recitation, e),
-                    ),
+                    shravanEntitlementProvider.select((e) => !hasFullListen(e)),
                   ))
                     const _UnlockCard(),
                   if (items.isNotEmpty)
@@ -783,7 +781,7 @@ class _UnlockCard extends StatelessWidget {
                         style: ui.label(size: 16, color: c.accentText),
                       ),
                       Text(
-                        'The whole audio library. One payment, yours to keep.',
+                        'Chapter 1 is free to hear. Every chapter with Shravan.',
                         style: ui.body(size: 13),
                       ),
                     ],

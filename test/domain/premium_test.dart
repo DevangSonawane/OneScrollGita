@@ -123,23 +123,39 @@ void main() {
     });
   });
 
-  test('both stores lifetime ids are queried and recognised', () {
+  test('old lifetime ids are still recognised', () {
     expect(SadhakProducts.all, {
+      'sadhak_monthly',
       'sadhak_yearly',
       'sadhak_lifetime',
       'sadhak_lifetime_ios',
     });
+    expect(packageOf(SadhakProducts.lifetime), Package.sadhak);
+    expect(packageOf(SadhakProducts.lifetimeAppStore), Package.sadhak);
   });
 
-  test('each store asks only for its own lifetime id', () {
-    expect(SadhakProducts.forStore(appStore: true), {
-      'sadhak_yearly',
-      'sadhak_lifetime_ios',
-    });
-    expect(SadhakProducts.forStore(appStore: false), {
-      'sadhak_yearly',
-      'sadhak_lifetime',
-    });
+  test('both stores offer only monthly and yearly, never lifetime', () {
+    for (final appStore in [true, false]) {
+      expect(SadhakProducts.forStore(appStore: appStore), {
+        'sadhak_monthly',
+        'sadhak_yearly',
+      });
+    }
+  });
+
+  test('plans show yearly, then monthly', () {
+    SadhakPlan p(String id) => SadhakPlan(
+      id: id,
+      kind: planKindOf(id),
+      price: 'x',
+      rawPrice: 1,
+      currencySymbol: '₹',
+    );
+    final ordered = orderPlans([
+      p(SadhakProducts.monthly),
+      p(SadhakProducts.yearly),
+    ]);
+    expect(ordered.map((e) => e.kind), [PlanKind.yearly, PlanKind.monthly]);
   });
 
   group('packages', () {
@@ -159,12 +175,17 @@ void main() {
       expect(planKindOf(ShravanProducts.yearly), PlanKind.yearly);
     });
 
-    test('every part of Listen needs Shravan', () {
+    test('chapter 1 is free to hear; the rest of Listen needs Shravan', () {
       for (final f in ListenFeature.values) {
-        expect(canListen(f, Entitlement.free), isFalse);
-        expect(canListen(f, Entitlement.premium), isTrue);
+        expect(canListen(f, Entitlement.free, chapter: 1), isTrue);
+        for (final ch in [2, 9, 18]) {
+          expect(canListen(f, Entitlement.free, chapter: ch), isFalse);
+          expect(canListen(f, Entitlement.premium, chapter: ch), isTrue);
+        }
         expect(f.reason, contains('Shravan'));
       }
+      expect(hasFullListen(Entitlement.free), isFalse);
+      expect(hasFullListen(Entitlement.premium), isTrue);
     });
   });
 }

@@ -413,6 +413,14 @@ void main() {
     final app = await pumpApp(tester, audioManifest: _FakeManifest());
     await openListen(tester);
     expect(find.text('Unlock Shravan'), findsOneWidget);
+    expect(
+      find.text('Chapter 1 is free to hear. Every chapter with Shravan.'),
+      findsOneWidget,
+    );
+    // Chapter 1 is free to hear; the rest needs Shravan (owner, 2026-11-29).
+    final audio = app.container.read(audioControllerProvider.notifier);
+    expect(audio.lockedFor(1), isFalse);
+    expect(audio.lockedFor(2), isTrue);
     // No download buttons on the Listen page (owner, 2026-11-27).
     expect(find.bySemanticsLabel(RegExp('^Download')), findsNothing);
     await tapVisible(tester, tileOf(2));

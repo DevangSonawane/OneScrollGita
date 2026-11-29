@@ -159,7 +159,7 @@ class StorePurchaseGateway implements PurchaseGateway {
   Future<bool> buy(SadhakPlan plan, {String? accountId}) async {
     final d = _products[plan.id];
     if (d == null) return false;
-    // Subscriptions and lifetime unlocks are both bought as non-consumables.
+    // Subscriptions are bought through the non-consumable call.
     // The account ID becomes the App Store appAccountToken and the Google
     // Play obfuscated account ID.
     return _iap.buyNonConsumable(
@@ -250,32 +250,32 @@ class DemoPurchaseGateway implements PurchaseGateway {
     SadhakPlan(
       id: SadhakProducts.yearly,
       kind: PlanKind.yearly,
-      price: '₹699',
-      rawPrice: 699,
+      price: '₹499',
+      rawPrice: 499,
       currencySymbol: '₹',
       isDemo: true,
     ),
     SadhakPlan(
-      id: SadhakProducts.lifetime,
-      kind: PlanKind.lifetime,
-      price: '₹1,999',
-      rawPrice: 1999,
+      id: SadhakProducts.monthly,
+      kind: PlanKind.monthly,
+      price: '₹79',
+      rawPrice: 79,
       currencySymbol: '₹',
       isDemo: true,
     ),
     SadhakPlan(
       id: ShravanProducts.yearly,
       kind: PlanKind.yearly,
-      price: '₹1,999',
-      rawPrice: 1999,
+      price: '₹499',
+      rawPrice: 499,
       currencySymbol: '₹',
       isDemo: true,
     ),
     SadhakPlan(
       id: ShravanProducts.monthly,
       kind: PlanKind.monthly,
-      price: '₹499',
-      rawPrice: 499,
+      price: '₹79',
+      rawPrice: 79,
       currencySymbol: '₹',
       isDemo: true,
     ),

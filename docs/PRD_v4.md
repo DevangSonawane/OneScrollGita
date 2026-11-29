@@ -38,8 +38,8 @@ except **listening** to the recordings (reading stays free).
 | # | Decision | Value |
 | --- | --- | --- |
 | 1 | Name | Shravan (श्रवण, "listening"); a **separate** paid package, not part of Sadhak |
-| 2 | Pricing | **Subscriptions** (owner, 2026-11-21; replaces the earlier one-time purchase): `shravan_monthly` and `shravan_yearly`, same ids on both stores. App Store: group "Shravan", ₹499 / month and ₹1,999 / year (India base; Apple has no ₹500 or ₹2,000 price point). The old `shravan_lifetime(_ios)` ids are still recognised but no longer sold. |
-| 3 | What it unlocks | **The whole Listen section** (owner, 2026-11-19): recitations, player, downloads, narrations. Free users can browse the library |
+| 2 | Pricing | **Subscriptions** (owner, 2026-11-21; replaces the earlier one-time purchase): `shravan_monthly` and `shravan_yearly`, same ids on both stores. ₹79 / month and ₹499 / year on both stores (owner, 2026-11-29; was ₹499 / ₹1,999), no free trial; existing subscribers moved to the lower price. The old `shravan_lifetime(_ios)` ids are still recognised but no longer sold. |
+| 3 | What it unlocks | **The whole Listen section** (owner, 2026-11-19): recitations, player, downloads, narrations. Free users can browse the library. **Chapter 1 is free to hear** (owner, 2026-11-29): its recitation and narration play without Shravan (`freeListenChapter` in domain/shravan.dart); listening stops after it, and other chapters open the paywall |
 | 4 | Languages | Sanskrit recitation + **English** translation narration. Hindi later |
 | 5 | Hosting | Cloudflare R2 bucket, served by a small Cloudflare Worker on a free `workers.dev` address. URL in one config constant |
 | 6 | Format | AAC `.m4a`; ~96 kbps mono recitation, ~64 kbps mono narration (tuned on samples). Raw ~4.2 GB → ~350–500 MB |

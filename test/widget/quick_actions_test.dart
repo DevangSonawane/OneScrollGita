@@ -6,6 +6,7 @@ import 'package:versescroll/application/premium_providers.dart';
 import 'package:versescroll/application/library_providers.dart';
 import 'package:versescroll/application/scripture_providers.dart';
 import 'package:versescroll/data/settings/settings_repository.dart';
+import 'package:versescroll/domain/audio/audio.dart';
 import 'package:versescroll/domain/quick_action.dart';
 import 'package:versescroll/features/gita/reader_screen.dart';
 import 'package:versescroll/features/profile/library_list_screen.dart';
@@ -161,11 +162,30 @@ void main() {
     });
   });
 
-  testWidgets('Start Listening without Shravan opens the paywall', (
+  testWidgets('Start Listening without Shravan plays the free chapter 1', (
     tester,
   ) async {
+    final app = await pumpApp(tester);
+    app.container
+        .read(routerProvider)
+        .go('/quick?type=${QuickAction.startListening.type}');
+    await settle(tester, 5);
+    final s = app.container.read(audioControllerProvider);
+    expect(s.active, isTrue);
+    expect(s.queue!.chapter, 1);
+    await app.container.read(audioControllerProvider.notifier).stop();
+    await settle(tester);
+  });
+
+  testWidgets('Start Listening without Shravan, stopped in chapter 2, '
+      'opens the paywall', (tester) async {
     final channel = FakeQuickActionsChannel();
     final app = await pumpApp(tester, quickActions: channel);
+    await app.container
+        .read(settingsRepositoryProvider)
+        .setLastAudioPlace(
+          const AudioPlace(chapter: 2, verseId: 'bg-02-047').encode(),
+        );
     channel.choose(QuickAction.startListening.type);
     await settle(tester, 5);
     // The Listen widgets use this too: nothing plays without Shravan.
