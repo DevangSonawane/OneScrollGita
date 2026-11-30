@@ -11,7 +11,9 @@ import 'package:versescroll/data/audio/manifest_source.dart';
 import 'package:versescroll/data/audio/audio_engine.dart';
 import 'package:versescroll/data/settings/settings_repository.dart';
 import 'package:versescroll/domain/audio/audio.dart';
+import 'package:versescroll/application/search_providers.dart';
 import 'package:versescroll/features/listen/chapter_player_screen.dart';
+import 'package:versescroll/features/listen/feelings.dart';
 import 'package:versescroll/features/listen/listen_library_screen.dart';
 import 'package:versescroll/features/listen/listen_widgets.dart';
 
@@ -30,12 +32,9 @@ Future<void> tapVisible(WidgetTester tester, Finder f) async {
   await settle(tester);
 }
 
-/// A chapter tile in the "All chapters" row (deck cards end in an action).
-Finder tileOf(int chapter) => find.bySemanticsLabel(
-  RegExp(
-    '^Chapter $chapter, (?!.*(Play chapter|Continue [0-9.]+|with Shravan)\$)',
-  ),
-);
+/// A chapter card in the sideways row at the top.
+Finder tileOf(int chapter) =>
+    find.bySemanticsLabel(RegExp('^Chapter $chapter, '));
 
 AudioUiState audioOf(TestApp app) =>
     app.container.read(audioControllerProvider);
@@ -62,9 +61,7 @@ void main() {
       find.textContaining('Preview: silent stand-in audio'),
       findsOneWidget,
     );
-    // The chapters are tiles in one sideways row, under the deck.
-    await Scrollable.ensureVisible(tester.element(tileOf(1)), alignment: 0.5);
-    await settle(tester);
+    // The chapters are cards in one sideways row.
     await tester.scrollUntilVisible(
       tileOf(18),
       300,
@@ -75,24 +72,88 @@ void main() {
           .first,
     );
     expect(tileOf(18), findsOneWidget);
+    // Under them, the feelings instead of all chapters (owner, 2026-11-30).
+    expect(find.text('All chapters'), findsNothing);
+    expect(find.text('Listen what you feel'), findsOneWidget);
   });
 
-  testWidgets('swipe the chapter deck, then play the front card', (
+  testWidgets('swipe the chapter row, then play a card', (tester) async {
+    final app = await pumpApp(tester);
+    await openListen(tester);
+    await tester.drag(tileOf(1), const Offset(-200, 0));
+    await settle(tester);
+    await tester.tap(tileOf(2));
+    await settle(tester);
+    expect(find.byType(ChapterPlayerScreen), findsOneWidget);
+    expect(audioOf(app).queue!.chapter, 2);
+    expect(audioOf(app).playlist, isNull);
+    await app.container.read(audioControllerProvider.notifier).stop();
+    await settle(tester);
+  });
+
+  testWidgets('a feeling opens its playlist of shlokas, and plays it', (
     tester,
   ) async {
     final app = await pumpApp(tester);
     await openListen(tester);
-    final front = find.bySemanticsLabel(RegExp(r'Play chapter$'));
-    expect(tester.getSemantics(front).label, startsWith('Chapter 1, '));
-    await tester.fling(front, const Offset(200, 0), 1000);
+    // See more: every feeling, with and without a picture.
+    await tapVisible(tester, find.text('See more'));
+    expect(find.byType(FeelingsScreen), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Fear\. ')), findsOneWidget);
+    // A plain list of names: no pictures.
+    expect(
+      find.descendant(
+        of: find.byType(FeelingsScreen),
+        matching: find.byType(Image),
+      ),
+      findsNothing,
+    );
+    app.container.read(routerProvider).pop();
     await settle(tester);
-    expect(tester.getSemantics(front).label, startsWith('Chapter 2, '));
-    await tester.tap(front);
-    await settle(tester);
+
+    await tapVisible(tester, find.bySemanticsLabel(RegExp(r'^Peace of mind')));
+    expect(find.byType(FeelingPlaylistScreen), findsOneWidget);
+    // The shlokas come from the themes file, in its order.
+    final themes = await app.container.read(themesProvider.future);
+    final peace = themes.firstWhere((t) => t.id == 'peace');
+    expect(
+      find.text('Bhagavad-gītā · ${peace.verseIds.length} shlokas'),
+      findsOneWidget,
+    );
+    await tester.tap(find.bySemanticsLabel('Play'));
+    await settle(tester, 4);
     expect(find.byType(ChapterPlayerScreen), findsOneWidget);
-    expect(audioOf(app).queue!.chapter, 2);
+    final s = audioOf(app);
+    expect(s.playlist!.id, 'peace');
+    expect(s.track!.verseId, peace.verseIds.first);
+    expect([for (final m in s.queue!.verseMarks) m.verseId], peace.verseIds);
+    expect(find.text('Peace of mind'), findsWidgets);
+    // Next verse moves along the playlist, not the chapter.
+    await tester.tap(find.byTooltip('Next verse'));
+    await settle(tester);
+    expect(audioOf(app).track!.verseId, peace.verseIds[1]);
     await app.container.read(audioControllerProvider.notifier).stop();
     await settle(tester);
+  });
+
+  testWidgets('feeling playlist: shlokas beyond chapter 1 are locked', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester, audioManifest: _FakeManifest());
+    final audio = app.container.read(audioControllerProvider.notifier);
+    expect(audio.verseLocked('bg-01-001'), isFalse);
+    expect(audio.verseLocked('bg-02-066'), isTrue);
+    unawaited(app.container.read(routerProvider).push('/listen/feeling/peace'));
+    await settle(tester, 4);
+    expect(
+      find.bySemanticsLabel(RegExp(r'Locked\. Play with Shravan$')),
+      findsWidgets,
+    );
+    // Peace has no chapter 1 shloka: Play opens the paywall.
+    await tester.tap(find.bySemanticsLabel('Unlock with Shravan'));
+    await settle(tester);
+    expect(find.text('The audio library is part of Shravan'), findsOneWidget);
+    expect(audioOf(app).active, isFalse);
   });
 
   testWidgets('chapter names follow the reading language', (tester) async {
@@ -178,13 +239,18 @@ void main() {
     expect(s.queue!.chapter, 2);
     expect(s.track!.label, '2.1');
     expect(s.track!.phase, AudioPhase.sanskrit);
-    expect(find.bySemanticsLabel('Now: Sanskrit'), findsOneWidget);
-    expect(find.text('Bhagavad-gītā 2.1'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Now: Bhagavad-gītā 2.1 · Sanskrit'),
+      findsOneWidget,
+    );
 
     await advance(tester, Duration(milliseconds: s.queue!.tracks[0].ms + 300));
     s = audioOf(app);
     expect(s.track!.phase, AudioPhase.translation);
-    expect(find.bySemanticsLabel('Now: Translation'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Now: Bhagavad-gītā 2.1 · Translation'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byTooltip('Next verse'));
     await settle(tester);
@@ -228,17 +294,21 @@ void main() {
       PlayerText.translation,
     });
 
-    // View: tick transliteration on.
+    // The cover's More menu: no View there.
     await tester.tap(find.bySemanticsLabel('More options'));
     await settle(tester);
-    for (final label in [
-      'View',
-      'Sleep timer',
-      'Repeat this verse',
-      'Playlist',
-    ]) {
+    for (final label in ['Sleep timer', 'Repeat this verse']) {
       expect(find.text(label), findsOneWidget);
     }
+    expect(find.text('View'), findsNothing);
+    await tester.tapAt(const Offset(4, 300));
+    await settle(tester);
+
+    // On the verse text view, More offers View: tick transliteration on.
+    await tester.tap(find.bySemanticsLabel('Verse text'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('More options'));
+    await settle(tester);
     await tester.tap(find.text('View'));
     await settle(tester);
     await tester.tap(find.text('Transliteration'));
@@ -248,6 +318,8 @@ void main() {
       contains(PlayerText.transliteration),
     );
     Navigator.of(tester.element(find.text('Transliteration'))).pop();
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Verse text'));
     await settle(tester);
 
     // Repeat from the menu.
@@ -267,13 +339,71 @@ void main() {
     expect(audioOf(app).mode, PlayMode.translationOnly);
     expect(audioOf(app).track!.phase, AudioPhase.translation);
     expect(audioOf(app).track!.label, '2.1');
-    expect(find.text('NOW · ENGLISH ONLY'), findsOneWidget);
+    expect(find.text('Bhagavad-gītā 2.1 · English only'), findsOneWidget);
 
-    // Speed sits on the controls card.
+    // Speed is the middle button at the foot.
     await tester.tap(find.bySemanticsLabel(RegExp('^Speed 1×')));
     await settle(tester);
     expect(audioOf(app).speed, isNot(1.0));
     await audio.stop();
+    await settle(tester);
+  });
+
+  testWidgets('player: verse text and Up next views', (tester) async {
+    final app = await pumpApp(tester);
+    final audio = app.container.read(audioControllerProvider.notifier);
+    await audio.playChapter(2);
+    unawaited(app.container.read(routerProvider).push('/player'));
+    await settle(tester, 4);
+    expect(find.bySemanticsLabel('Chapter 2'), findsOneWidget);
+
+    // First button: the verse text, with the View button.
+    await tester.tap(find.bySemanticsLabel('Verse text'));
+    await settle(tester);
+    expect(find.bySemanticsLabel('Chapter 2'), findsNothing);
+    // Tapping it again goes back to the cover.
+    await tester.tap(find.bySemanticsLabel('Verse text'));
+    await settle(tester);
+    expect(find.bySemanticsLabel('Chapter 2'), findsOneWidget);
+
+    // Third button: Up next lists the verses to come; tap one to jump.
+    await tester.tap(find.bySemanticsLabel('Up next'));
+    await settle(tester);
+    expect(find.text('Up next'), findsOneWidget);
+    expect(find.bySemanticsLabel('Repeat this verse'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Play verse 2.2'));
+    await settle(tester);
+    expect(audioOf(app).track!.label, '2.2');
+
+    await audio.stop();
+    await settle(tester);
+  });
+
+  testWidgets('pull the player down: a little springs back, far closes', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await app.container.read(audioControllerProvider.notifier).playChapter(2);
+    unawaited(app.container.read(routerProvider).push('/player'));
+    await settle(tester, 4);
+    final cover = find.bySemanticsLabel('Chapter 2');
+    final rest = tester.getTopLeft(cover);
+    // A short pull: it follows the finger, then settles back.
+    final g = await tester.startGesture(tester.getCenter(cover));
+    await g.moveBy(const Offset(0, 30));
+    await g.moveBy(const Offset(0, 50));
+    await tester.pump();
+    expect(tester.getTopLeft(cover).dy, greaterThan(rest.dy + 40));
+    await g.up();
+    await settle(tester);
+    expect(tester.getTopLeft(cover).dy, moreOrLessEquals(rest.dy, epsilon: 1));
+    expect(find.byType(ChapterPlayerScreen), findsOneWidget);
+    // A long pull closes it; the audio keeps playing.
+    await tester.drag(cover, const Offset(0, 400));
+    await settle(tester);
+    expect(find.byType(ChapterPlayerScreen), findsNothing);
+    expect(audioOf(app).active, isTrue);
+    await app.container.read(audioControllerProvider.notifier).stop();
     await settle(tester);
   });
 
@@ -458,7 +588,9 @@ void main() {
       findsNothing,
     );
     expect(
-      find.bySemanticsLabel(RegExp(r'^Chapter 2, .*Locked$')),
+      find.bySemanticsLabel(
+        RegExp(r'^Chapter 2, .*Locked\. Play with Shravan$'),
+      ),
       findsOneWidget,
     );
     // Chapter 1 is free to hear; the rest needs Shravan (owner, 2026-11-29).

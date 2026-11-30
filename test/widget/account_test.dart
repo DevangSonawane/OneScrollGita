@@ -12,6 +12,7 @@ import 'package:versescroll/features/account/sign_up_screen.dart';
 import 'package:versescroll/features/home/home_screen.dart';
 
 import '../fakes/fake_auth_gateway.dart';
+
 import '../helpers.dart';
 
 const _newInstall = {
@@ -155,7 +156,7 @@ void main() {
     await settle(tester);
     expect(auth.signOuts, 1);
     expect(app.container.read(settingsProvider).firstLaunchDone, isFalse);
-    expect(find.text('Kurukshetra.'), findsOneWidget);
+    expect(find.text('Begin'), findsOneWidget);
   });
 
   testWidgets('Account: sign out and delete', (tester) async {

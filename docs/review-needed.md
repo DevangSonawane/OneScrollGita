@@ -288,3 +288,18 @@ Users reported not getting reminders. Code fixes: reminder channels are now high
 ## App Store search update (2026-11-30)
 - `store/app-store-aso-2026-11-30.md`: English keywords, Hindi keywords, Gita Jayanti In-App Event text (English and Hindi). reviewed: false.
 - Custom product page promotional text (English and Hindi, 3 pages) in `store/app-store-aso-2026-11-30.md`. reviewed: false.
+
+## Listen what you feel (owner, 2026-11-30) (reviewed: false)
+
+| Item | Where | What to check |
+|---|---|---|
+| Feeling playlists | `lib/features/listen/feelings.dart`, verses from `assets/search/themes.json` | Each feeling plays the shlokas its situation-search theme already lists (picked from the dataset text, still reviewed:false). Check every theme's verses suit listening as a playlist. Chapter 1 shlokas are free; the rest show a lock and need Shravan. |
+| Feeling pictures | `assets/feeling_art/` (720 px JPG copies of `assets/Listen/`) | Made smaller so the app does not grow by 9.5 MB. Only peace, stress, confusion, anger and motivation have pictures; other feelings show their name on warm colours. `assets/Listen/` is not bundled. |
+
+## First launch slides (owner, 2026-11-30) (reviewed: false)
+
+| Item | Where | What to check |
+|---|---|---|
+| Slide words | `onboardingSlides` in `lib/features/first_launch/onboarding_screen.dart` | Four titles and lines written for the owner's photos: welcome, hearing, scrolling, Sadhak verse filling. Check the wording and that each matches what the app does. |
+| Slide photos | `assets/onboarding/` (1080 × 1920 JPG copies of "assets/916 ratio photos for onboarding") | The originals are 18 MB each and are not bundled. Photos are cropped to fill each screen and keep their upper part in view. |
+| Old journey removed | git history (welcome_screen.dart, kurukshetra_journey.dart and its parts) | The Kurukshetra film, "What brings you here?", the first verse read and the Day 1 flame are gone from first launch. `assets/journey/` and the first-launch sounds are still bundled but unused; they can be dropped to make the app smaller. |

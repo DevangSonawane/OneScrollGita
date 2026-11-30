@@ -297,6 +297,45 @@ const _devanagariDigits = ['०', '१', '२', '३', '४', '५', '६', '७
 String devanagariNumber(int n) =>
     n.toString().split('').map((d) => _devanagariDigits[int.parse(d)]).join();
 
+/// A list of verses heard in order across chapters, such as a feeling's
+/// shlokas from the situation-search themes (assets/search/themes.json).
+class AudioPlaylist {
+  const AudioPlaylist({
+    required this.id,
+    required this.title,
+    required this.verseIds,
+  });
+
+  final String id;
+  final String title;
+
+  /// Entry ids in the order they play.
+  final List<String> verseIds;
+
+  @override
+  bool operator ==(Object other) => other is AudioPlaylist && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+/// The queue for [playlist]: each verse's tracks taken from its chapter's
+/// queue ([chapterTracks]), in the playlist's order. Verses with no
+/// tracks (locked or missing) are left out.
+ChapterQueue buildPlaylistQueue(
+  List<String> verseIds,
+  List<AudioTrack> Function(String verseId) chapterTracks, {
+  required int chapter,
+  PlayMode mode = PlayMode.withTranslation,
+}) => ChapterQueue(
+  chapter: chapter,
+  mode: mode,
+  tracks: [
+    for (final id in verseIds)
+      ...chapterTracks(id).where((t) => t.verseId == id),
+  ],
+);
+
 /// Where the listener stopped (saved between sessions).
 class AudioPlace {
   const AudioPlace({required this.chapter, required this.verseId});

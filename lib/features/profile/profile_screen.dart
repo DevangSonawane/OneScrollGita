@@ -341,6 +341,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       destructive: true,
                     ),
                   SettingsRow(
+                    title: 'Show the streak pill (test)',
+                    subtitle: 'The glass pill that drops in from the top',
+                    onTap: () {
+                      final stats = ref.read(streakStatsProvider);
+                      final n = stats.currentStreak < 1
+                          ? 1
+                          : stats.currentStreak;
+                      ref
+                          .read(streakPopupProvider.notifier)
+                          .show(
+                            StreakPopupData(
+                              // A fresh serial each tap, so it shows again.
+                              serial: DateTime.now().millisecondsSinceEpoch,
+                              title: 'Good work',
+                              body: '',
+                              streakLine: streakLine(n),
+                              stats: stats,
+                            ),
+                          );
+                    },
+                  ),
+                  SettingsRow(
                     title: 'Test sign-up again (debug)',
                     subtitle:
                         'Signs out and restarts first launch. Your '

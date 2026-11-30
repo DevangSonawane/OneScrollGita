@@ -22,6 +22,7 @@ import '../domain/premium.dart';
 import '../domain/shravan.dart';
 import '../features/home/home_screen.dart';
 import '../features/listen/chapter_player_screen.dart';
+import '../features/listen/feelings.dart';
 import '../features/listen/listen_library_screen.dart';
 import '../features/premium/paywall_screen.dart';
 import '../features/study/journal_screens.dart';
@@ -240,6 +241,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: '/listen',
                   builder: (context, state) => const ListenLibraryScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'feelings',
+                      pageBuilder: (context, state) =>
+                          _platformPage(state, const FeelingsScreen()),
+                    ),
+                    GoRoute(
+                      path: 'feeling/:id',
+                      pageBuilder: (context, state) => _platformPage(
+                        state,
+                        FeelingPlaylistScreen(
+                          themeId: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -257,7 +274,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/player',
         parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
-            _risePage(state, const ChapterPlayerScreen()),
+            _playerPage(state, const ChapterPlayerScreen()),
       ),
       GoRoute(
         path: '/note/:verseId',
@@ -360,6 +377,33 @@ Page<void> _platformPage(GoRouterState state, Widget child) =>
     defaultTargetPlatform == TargetPlatform.iOS
     ? CupertinoPage<void>(key: state.pageKey, child: child)
     : MaterialPage<void>(key: state.pageKey, child: child);
+
+/// The player rises from the bottom like a card over the page (see-through
+/// route, so the page shows behind it while it is pulled down).
+Page<void> _playerPage(GoRouterState state, Widget child) =>
+    CustomTransitionPage(
+      key: state.pageKey,
+      opaque: false,
+      transitionDuration: AppDurations.slow,
+      reverseTransitionDuration: AppDurations.base,
+      child: child,
+      transitionsBuilder: (context, animation, secondary, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: AppCurves.standard,
+        );
+        if (Motion.of(context).reduced) {
+          return FadeTransition(opacity: curved, child: child);
+        }
+        return SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        );
+      },
+    );
 
 /// Pushed pages. iOS: the native page route, so a swipe from the left edge
 /// goes back with the page following the finger (PRD_v6 section 4).

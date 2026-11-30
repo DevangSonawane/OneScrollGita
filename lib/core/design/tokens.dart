@@ -586,20 +586,60 @@ abstract final class PlayerMetrics {
   static const waveBar = 3.0;
   static const waveHeight = 18.0;
 
-  /// The cover fills this share of the screen height (at least heroMin);
-  /// the title block rises this far into its faded foot.
-  static const heroShare = 0.44;
-  static const heroMin = 240.0;
-  static const heroOverlap = 72.0;
-  static const heroNumeral = 160.0;
+  /// The full player (Apple Music style): the big cover shrinks a little
+  /// while paused; the verse and Up next views show a small cover on top.
+  static const coverRadius = 12.0;
+  static const coverPausedScale = 0.86;
+  static const coverNumeral = 120.0;
+  static const thumb = 60.0;
+  static const thumbRadius = 8.0;
+  static const rowThumb = 44.0;
 
-  /// The waveform scrubber: bar width, gap and tallest bar.
-  static const scrubBar = 3.5;
-  static const scrubGap = 3.0;
-  static const scrubHeight = 56.0;
+  /// Title type: under the big cover (two lines at most) and beside the
+  /// small one (one line), with the line height used to size the gap.
+  static const titleSize = 18.0;
+  static const subtitleSize = 15.0;
+  static const smallTitleSize = 15.0;
+  static const smallSubtitleSize = 13.0;
+  static const titleLine = 1.3;
 
-  static const sideButton = 52.0;
-  static const mainButton = 72.0;
+  /// Up next, a size smaller than the rest of the player.
+  static const upNextHeading = 17.0;
+  static const upNextTitle = 15.0;
+  static const upNextTime = 12.0;
+
+  /// How far a view rises as it fades in.
+  static const paneSlide = 24.0;
+
+  /// Pull down to close: past this share of the screen, or flung faster
+  /// than this (px/s), it closes; otherwise it springs back. Pulling up
+  /// moves it only a little (rubber band).
+  static const dismissShare = 0.22;
+  static const dismissVelocity = 700.0;
+  static const rubberBand = 0.3;
+
+  /// While pulled, the corners round to this and it shrinks a little.
+  static const dragRadius = 40.0;
+  static const dragScale = 0.06;
+
+  /// The spring it settles back with: a small, lively bounce.
+  static const springMass = 1.0;
+  static const springStiffness = 420.0;
+  static const springDamping = 24.0;
+
+  /// The thin progress bar: thicker while dragged.
+  static const barHeight = 6.0;
+  static const barHeightActive = 10.0;
+
+  /// Previous / next and the play button (icons, no circles).
+  static const transportIcon = 40.0;
+  static const playIcon = 52.0;
+
+  /// The three view buttons at the foot (verse text, speed, Up next).
+  static const viewButton = 52.0;
+
+  /// Space kept below the verse text, where it fades out.
+  static const verseFoot = 72.0;
 }
 
 /// Listen library: the fanned chapter deck and the chapter tiles
@@ -628,35 +668,28 @@ abstract final class ToastMetrics {
 }
 
 abstract final class ListenMetrics {
-  /// Front card: share of the screen width, capped, and height / width.
+  /// A chapter card: share of the screen width, capped, and height / width.
   static const deckShare = 0.64;
   static const deckMaxWidth = 280.0;
   static const deckAspect = 1.3;
 
-  /// Cards drawn behind the front one, each shifted, tilted and shrunk.
-  static const deckBehind = 3;
-  static const deckTilt = 0.07;
-  static const deckFanTilt = 0.09;
-  static const deckFanShift = 30.0;
-  static const deckFanDrop = 4.0;
-  static const deckFanScale = 0.06;
-  static const deckCentre = 36.0;
-
-  /// How far (in card widths) and how much the front card swings when thrown.
-  static const deckThrow = 1.2;
-  static const deckThrowTilt = 0.3;
-  static const deckFlick = 500.0;
+  /// Space between the chapter cards in their sideways row.
+  static const cardGap = 16.0;
 
   static const cardTitle = 17.0;
   static const cardSubtitle = 13.0;
-  static const tileTitle = 14.0;
-  static const tileSubtitle = 11.0;
-  static const pillLabel = 14.0;
   static const tileWidth = 168.0;
   static const tileHeight = 216.0;
   static const numeral = 120.0;
-  static const tileNumeral = 84.0;
-  static const playDisc = 40.0;
+
+  /// "Listen what you feel": a feeling's name on a text cover (tile and
+  /// playlist), and the playlist page's cover share, title and Play pill.
+  static const feelingTitle = 20.0;
+  static const feelingCoverTitle = 34.0;
+  static const playlistCoverShare = 0.66;
+  static const playlistTitle = 24.0;
+  static const playlistPlay = 52.0;
+  static const playlistPlayWidth = 200.0;
 
   /// The lock badge on the top right of chapters that need Shravan.
   static const lockBadge = 32.0;
@@ -664,10 +697,6 @@ abstract final class ListenMetrics {
 
   /// The lock's largest swing, in radians.
   static const lockWiggleTurn = 0.3;
-
-  static const dot = 7.0;
-  static const dotActive = 16.0;
-  static const dotsShown = 5;
 
   /// Text on cards and tiles grows up to this much, so they keep their shape.
   static const maxTextScale = 1.4;
@@ -694,6 +723,15 @@ abstract final class ListenArtColors {
   static const disc = Color(0xFFFFFFFF);
   static const discIcon = Color(0xFFA04A12);
   static const lockBadge = Color(0x73000000);
+
+  /// The full player sits on the chapter's colours under this shade, so
+  /// white text always reads (light and dark theme alike).
+  static const playerShade = Color(0x99000000);
+  static const playerDim = Color(0x99FFFFFF);
+  static const playerFaint = Color(0x4DFFFFFF);
+  static const playerTrack = Color(0x40FFFFFF);
+  static const playerFill = Color(0x33FFFFFF);
+  static const playerFillSoft = Color(0x1AFFFFFF);
 }
 
 /// The first-launch journey (PRD_v13 revision 2): timings and layout.

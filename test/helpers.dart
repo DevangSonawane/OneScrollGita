@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:versescroll/features/first_launch/journey_parts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:versescroll/application/widget_sync.dart';
 import 'package:versescroll/data/widgets/home_widget_repository.dart';
@@ -191,43 +190,6 @@ Future<TestApp> pumpApp(
 
 /// Lets database streams deliver (they complete on real microtasks) and
 /// animations finish.
-/// First launch (PRD_v13 revision 2): taps the journey's "next" chevron
-/// [times] times (the story beats 0 to 3), letting each glide finish.
-Future<void> nextBeat(WidgetTester tester, [int times = 1]) async {
-  for (var i = 0; i < times; i++) {
-    await tester.tap(find.byTooltip('Next').hitTestable().first);
-    await settle(tester, 4);
-  }
-}
-
-/// First launch: taps [f] on the journey. No ensureVisible: on a PageView
-/// it would scroll to another beat.
-Future<void> tapJourney(WidgetTester tester, Finder f) async {
-  await tester.tap(f);
-  await settle(tester, 4);
-}
-
-/// First launch: taps [f] inside the paper panel, scrolling the panel's
-/// own contents first when it is below the fold (small phones, large text).
-Future<void> tapInPanel(WidgetTester tester, Finder f) async {
-  final scroll = find.descendant(
-    of: find.byType(JourneyPanel),
-    matching: find.byType(Scrollable),
-  );
-  if (f.hitTestable().evaluate().isEmpty && scroll.evaluate().isNotEmpty) {
-    await tester.scrollUntilVisible(f, 80, scrollable: scroll.first);
-  }
-  await tapJourney(tester, f);
-}
-
-/// First launch: from the opening beat to "Read it." with "Just curious"
-/// (verse 2.47).
-Future<void> journeyToRead(WidgetTester tester) async {
-  await nextBeat(tester, 4);
-  await tapJourney(tester, find.text('Continue'));
-  await tapJourney(tester, find.text('Just curious'));
-}
-
 Future<void> settle(WidgetTester tester, [int rounds = 3]) async {
   for (var i = 0; i < rounds; i++) {
     await tester.runAsync(

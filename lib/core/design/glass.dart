@@ -347,6 +347,9 @@ Future<T?> showGlassMenu<T>(
   final topLeft = box.localToGlobal(Offset.zero);
   final screen = MediaQuery.sizeOf(anchor);
   final top = topLeft.dy + box.size.height + GlassMenuMetrics.gap;
+  // Anchors in the lower half (a player's title row) open the menu upward.
+  final up = topLeft.dy > screen.height / 2;
+  final bottom = screen.height - topLeft.dy + GlassMenuMetrics.gap;
   final right = (screen.width - topLeft.dx - box.size.width).clamp(
     Space.s8,
     screen.width,
@@ -362,7 +365,8 @@ Future<T?> showGlassMenu<T>(
     pageBuilder: (context, _, _) => Stack(
       children: [
         Positioned(
-          top: top,
+          top: up ? null : top,
+          bottom: up ? bottom : null,
           right: right,
           child: _GlassMenu<T>(items: items),
         ),
@@ -373,7 +377,7 @@ Future<T?> showGlassMenu<T>(
       final fade = FadeTransition(opacity: curved, child: child);
       if (Motion.of(context).reduced) return fade;
       return ScaleTransition(
-        alignment: Alignment.topRight,
+        alignment: up ? Alignment.bottomRight : Alignment.topRight,
         scale: Tween(
           begin: GlassMenuMetrics.openScale,
           end: 1.0,

@@ -11,13 +11,18 @@ import 'package:versescroll/features/premium/paywall_screen.dart';
 import 'package:versescroll/features/home/home_extras.dart';
 import 'package:versescroll/app/router.dart';
 import 'package:versescroll/application/reminder_providers.dart';
-import 'package:versescroll/application/streak_providers.dart';
 import 'package:versescroll/domain/premium.dart';
 import 'package:versescroll/application/ui_providers.dart';
 import 'package:versescroll/features/gita/reader_screen.dart';
 
 import '../fakes/fake_auth_gateway.dart';
 import '../fakes/fake_notification_service.dart';
+
+import 'package:versescroll/application/streak_providers.dart';
+import 'package:versescroll/features/first_launch/onboarding_demos.dart';
+
+import 'package:versescroll/core/design/tokens.dart';
+
 import '../helpers.dart';
 
 /// Taps the word bank's buttons until every blank is filled (wrong words
@@ -154,19 +159,70 @@ void main() {
     tester,
   ) async {
     final app = await pumpApp(tester, prefs: const {});
-    await journeyToRead(tester);
-    expect(find.text('Read it.'), findsOneWidget);
-    await tapJourney(tester, find.text('I have read it'));
-    // Owner, 2026-11-29 (PRD_v15 section 3): Day 1 lights in the panel,
-    // with no streak card.
+    await tester.tap(find.text('Begin'));
+    await settle(tester);
+    expect(find.text('Your first verse'), findsOneWidget);
+    await tapVisible(tester, find.text('I have read it'));
+    // Owner, 2026-11-23: only the streak popup, no streak card here.
     expect(find.text('day streak'), findsNothing);
-    expect(find.text('Day 1. A beginning.'), findsOneWidget);
+    expect(find.text('Day 1. A beginning.'), findsNothing);
     expect(find.text('Continue'), findsOneWidget);
     // Day 1 is saved in the database (real async), not just in memory.
     final days = await tester.runAsync(
       () => app.container.read(activityRepositoryProvider).readDays(),
     );
     expect(days, hasLength(1));
+  });
+
+  testWidgets('first launch demos: swipe, fill a blank, play 2.47', (
+    tester,
+  ) async {
+    await pumpApp(tester, prefs: const {});
+    await tester.tap(find.text('Begin'));
+    await settle(tester);
+    await tapVisible(tester, find.text('I have read it'));
+    await tapVisible(tester, find.text('Continue'));
+
+    // Scrolling: real verses of chapter 2, one swipe moves to the next.
+    expect(find.text('Bhagavad-gītā 2.20'), findsOneWidget);
+    await tester.drag(find.byKey(ScrollDemo.cardKey), const Offset(0, -300));
+    await settle(tester);
+    expect(find.text('Bhagavad-gītā 2.21'), findsOneWidget);
+    await tapVisible(tester, find.text('Continue'));
+
+    // Sadhak: tapping a blank fills it.
+    expect(find.text('Bhagavad-gītā 2.47'), findsOneWidget);
+    expect(find.textContaining('0 of'), findsOneWidget);
+    // Sadhak: 3D word buttons; the right one fills the next blank.
+    await fillAllFromBank(tester);
+    expect(find.text('Every word in place'), findsOneWidget);
+    await tapVisible(tester, find.text('Continue'));
+
+    // Shravan: the preview verse 2.47 plays (silent pretend engine in tests).
+    expect(find.text('Bhagavad-gītā 2.47'), findsOneWidget);
+    await tapVisible(tester, find.byKey(ListenDemo.playKey));
+    expect(find.text('Sanskrit, then the translation'), findsOneWidget);
+    expect(find.bySemanticsLabel('Pause'), findsOneWidget);
+    await tapVisible(tester, find.byKey(ListenDemo.playKey));
+    expect(find.text('Paused'), findsOneWidget);
+  });
+
+  testWidgets('Profile test row shows the streak pill', (tester) async {
+    await pumpApp(tester);
+    await tapTab(tester, 'Profile');
+    await tester.scrollUntilVisible(
+      find.text('Show the streak pill (test)'),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    await tapVisible(tester, find.text('Show the streak pill (test)'));
+    expect(find.bySemanticsLabel(RegExp('^Good work')), findsOneWidget);
+    await tester.pump(AppDurations.streakPopup);
+    await settle(tester);
   });
 
   testWidgets('home: greeting, plan banners and short feeling cards', (

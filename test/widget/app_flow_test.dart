@@ -25,41 +25,36 @@ Future<void> tapVisible(WidgetTester tester, Finder f) async {
 final _chip = find.textContaining(RegExp(r'^Bhagavad-gītā \d'));
 
 void main() {
-  testWidgets('first launch: the journey, no Skip, land on Home', (
+  testWidgets('first launch: numbers, five steps, no Skip, land on Home', (
     tester,
   ) async {
     final app = await pumpApp(tester, prefs: const {});
-    expect(find.text('Kurukshetra.'), findsOneWidget);
-    // No language choice here: it follows the phone.
+    expect(find.text('Begin'), findsOneWidget);
+    expect(find.text('One Scroll Gita'), findsOneWidget);
+    // The numbers come from the dataset; no language choice here.
+    expect(find.text('chapters'), findsOneWidget);
     expect(find.text('हिन्दी'), findsNothing);
     // Owner decision (2026-11-22): no Skip anywhere in first launch.
     expect(find.text('Skip'), findsNothing);
+    await tester.tap(find.text('Begin'));
+    await settle(tester);
 
-    await nextBeat(tester);
-    expect(find.text('Between them, one chariot.'), findsOneWidget);
-    await nextBeat(tester);
-    expect(find.text('And Krishna begins to speak.'), findsOneWidget);
-    await nextBeat(tester);
-    expect(find.text('The song of God.'), findsOneWidget);
-    expect(find.text('700 verses, one conversation.'), findsOneWidget);
-    await nextBeat(tester);
-    expect(find.text('Hear it.'), findsOneWidget);
-    await tapJourney(tester, find.text('Continue'));
-    expect(find.text('What brings you here?'), findsOneWidget);
-    await tapJourney(tester, find.text('Just curious'));
-    expect(find.text('Read it.'), findsOneWidget);
-    expect(find.text('Bhagavad-gītā 2.47'), findsWidgets);
-    await tapJourney(tester, find.text('I have read it'));
-    // Continue asks for notifications (the system pop-up) and finishes.
-    await tapJourney(tester, find.text('Continue'));
-    await settle(tester, 4);
+    expect(find.text('Your first verse'), findsOneWidget);
+    await tapVisible(tester, find.text('I have read it'));
+    await tapVisible(tester, find.text('Continue'));
+    expect(find.text('One swipe, one verse'), findsOneWidget);
+    await tapVisible(tester, find.text('Continue'));
+    expect(find.text('Learn shlokas by heart'), findsOneWidget);
+    await tapVisible(tester, find.text('Continue'));
+    expect(find.text('Listen to every shloka'), findsOneWidget);
     expect(find.text('Skip'), findsNothing);
+    // The last Continue asks for notifications (system pop-up) and finishes.
+    await tapVisible(tester, find.text('Continue'));
 
     expect(find.text("TODAY'S VERSE"), findsOneWidget);
     final s = app.container.read(settingsProvider);
     expect(s.firstLaunchDone, isTrue);
     expect(s.languageCode, 'en');
-    expect(s.lastVerseId, 'bg-02-047');
     expect(app.prefs.getBool(SettingsRepository.kFirstLaunch), isTrue);
   });
 
@@ -346,7 +341,7 @@ void main() {
     await tapVisible(tester, find.text('Reset all saved data'));
     await tester.tap(find.text('Reset'));
     await settle(tester);
-    expect(find.text('Kurukshetra.'), findsOneWidget);
+    expect(find.text('Begin'), findsOneWidget);
     expect(await tester.runAsync(app.userData.allReferencedIds), isEmpty);
   });
 

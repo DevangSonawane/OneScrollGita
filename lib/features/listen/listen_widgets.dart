@@ -144,8 +144,9 @@ class ChapterNumeral extends StatelessWidget {
   if (s.kind == AudioKind.summary) {
     return (title: 'Chapter $chapter · Summary', subtitle: 'Chapter summary');
   }
+  final from = s.playlist?.title ?? 'Chapter $chapter';
   return (
-    title: 'Chapter $chapter · ${s.track?.label ?? ''}',
+    title: '$from · ${s.track?.label ?? ''}',
     subtitle:
         '${s.track?.phase.label ?? ''}${s.mode != PlayMode.withTranslation
             ? ''

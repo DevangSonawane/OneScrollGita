@@ -77,7 +77,11 @@ class AudioUiState {
     this.resumePlace,
     this.finished = false,
     this.loadingChapter,
+    this.playlist,
   });
+
+  /// The feeling playlist being heard, or null for a chapter.
+  final AudioPlaylist? playlist;
 
   final AudioKind kind;
 
@@ -111,8 +115,12 @@ class AudioUiState {
       (kind == AudioKind.chapter && queue != null) ||
       (kind == AudioKind.summary && summaryChapter != null);
 
-  int? get chapter =>
-      kind == AudioKind.summary ? summaryChapter : queue?.chapter;
+  /// The chapter heard: for a playlist, the current verse's chapter.
+  int? get chapter => kind == AudioKind.summary
+      ? summaryChapter
+      : playlist != null && track != null
+      ? chapterOfId(track!.verseId)
+      : queue?.chapter;
 
   AudioTrack? get track =>
       kind == AudioKind.chapter && queue != null && !queue!.isEmpty
@@ -165,7 +173,10 @@ class AudioUiState {
     bool? finished,
     int? loadingChapter,
     bool clearLoading = false,
+    AudioPlaylist? playlist,
+    bool clearPlaylist = false,
   }) => AudioUiState(
+    playlist: clearPlaylist ? null : (playlist ?? this.playlist),
     kind: kind ?? this.kind,
     queue: clearQueue ? null : (queue ?? this.queue),
     index: index ?? this.index,
@@ -261,6 +272,10 @@ class AudioController extends Notifier<AudioUiState> {
           state = state.copyWith(summaryEnded: true, playing: false);
           return;
         }
+        if (state.playlist != null) {
+          state = state.copyWith(finished: true, playing: false);
+          return;
+        }
         final ch = q?.chapter ?? 0;
         // Without Shravan, listening stops after the free chapter.
         if (ch > 0 && ch < chapterCount && !lockedFor(ch + 1)) {
@@ -275,6 +290,8 @@ class AudioController extends Notifier<AudioUiState> {
     final t = state.track;
     final q = state.queue;
     if (state.kind != AudioKind.chapter || t == null || q == null) return;
+    // "Continue listening" is a chapter place; playlists are not saved.
+    if (state.playlist != null) return;
     if (t.verseId == _savedVerse) return;
     _savedVerse = t.verseId;
     ref
@@ -323,13 +340,76 @@ class AudioController extends Notifier<AudioUiState> {
       summaryEnded: false,
       clearResume: true,
       finished: false,
+      clearPlaylist: true,
     );
     await _engine.load(q.tracks, index: index);
     await _engine.play();
   }
 
+  /// Whether [verseId] of a playlist is locked (its chapter needs Shravan).
+  bool verseLocked(String verseId) => lockedFor(chapterOfId(verseId) ?? 0);
+
+  Future<ChapterQueue> _playlistQueue(AudioPlaylist p, PlayMode mode) async {
+    final open = [
+      for (final id in p.verseIds)
+        if (chapterOfId(id) != null && !verseLocked(id)) id,
+    ];
+    final chapters = <int, ChapterQueue>{};
+    for (final id in open) {
+      final ch = chapterOfId(id)!;
+      chapters[ch] ??= await _queue(ch, mode);
+    }
+    return buildPlaylistQueue(
+      open,
+      (id) => chapters[chapterOfId(id)]!.tracks,
+      chapter: open.isEmpty ? freeListenChapter : chapterOfId(open.first)!,
+      mode: mode,
+    );
+  }
+
+  /// Plays the open verses of [playlist] from [verseId] (or the first).
+  /// Returns false when none of them may be heard (all locked).
+  Future<bool> playPlaylist(AudioPlaylist playlist, {String? verseId}) async {
+    // Set before the first wait, so a player opened straight after shows
+    // "Loading".
+    state = state.copyWith(
+      loadingChapter: chapterOfId(verseId ?? playlist.verseIds.first) ?? 1,
+    );
+    final ChapterQueue q;
+    try {
+      q = await _playlistQueue(playlist, state.mode);
+    } catch (_) {
+      state = state.copyWith(clearLoading: true);
+      rethrow;
+    }
+    if (q.isEmpty) {
+      state = state.copyWith(clearLoading: true);
+      return false;
+    }
+    final index = verseId == null ? 0 : (q.indexOfVerse(verseId) ?? 0);
+    state = state.copyWith(
+      kind: AudioKind.chapter,
+      clearLoading: true,
+      queue: q,
+      playlist: playlist,
+      index: index,
+      offsetMs: 0,
+      clearSummary: true,
+      summaryEnded: false,
+      clearResume: true,
+      finished: false,
+    );
+    await _engine.load(q.tracks, index: index);
+    await _engine.play();
+    return true;
+  }
+
   Future<void> toggle() async {
     if (state.playing) return _engine.pause();
+    if (state.finished && state.playlist != null) {
+      await playPlaylist(state.playlist!);
+      return;
+    }
     if (state.finished && state.queue != null) {
       return playChapter(state.queue!.chapter);
     }
@@ -346,7 +426,7 @@ class AudioController extends Notifier<AudioUiState> {
     final next = q.nextVerseIndex(state.index);
     if (next != null) {
       await _engine.seek(next, 0);
-    } else if (q.chapter < chapterCount) {
+    } else if (state.playlist == null && q.chapter < chapterCount) {
       await playChapter(q.chapter + 1);
     }
   }
@@ -386,7 +466,10 @@ class AudioController extends Notifier<AudioUiState> {
     state = state.copyWith(mode: mode);
     if (q == null) return;
     final verse = state.track?.verseId;
-    final nq = await _queue(q.chapter, mode);
+    final p = state.playlist;
+    final nq = p == null
+        ? await _queue(q.chapter, mode)
+        : await _playlistQueue(p, mode);
     final index = verse == null ? 0 : (nq.indexOfVerse(verse) ?? 0);
     final wasPlaying = state.playing;
     state = state.copyWith(queue: nq, index: index, offsetMs: 0);

@@ -89,6 +89,7 @@ flutter:
     - assets/banners/
     - assets/chapter_art/
     - assets/feelings/
+    - assets/feeling_art/
     # First-launch sound (PRD_v13 D8): conch.m4a,
     # synthesised by tool/make_first_launch_sounds.py.
     - assets/sounds/

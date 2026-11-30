@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../application/audio_providers.dart';
 import '../../application/core_providers.dart';
@@ -16,13 +18,14 @@ import '../../domain/shravan.dart';
 import '../../domain/verse_navigation.dart';
 import '../common/common_widgets.dart';
 import '../premium/paywall_screen.dart';
+import 'feelings.dart';
 import 'listen_widgets.dart';
 
 /// One chapter as the deck and the tiles show it.
 typedef _ChapterItem = ({int chapter, String title, int verses});
 
-/// The Shravan library: a fanned deck of chapters to swipe through, then
-/// every chapter as a tile.
+/// The Shravan library: the chapters as cards swiped sideways, then
+/// "Listen what you feel" (owner, 2026-11-30).
 class ListenLibraryScreen extends ConsumerStatefulWidget {
   const ListenLibraryScreen({super.key});
 
@@ -60,19 +63,23 @@ class _ListenLibraryScreenState extends ConsumerState<ListenLibraryScreen> {
     }
     final s = ref.read(audioControllerProvider);
     final loaded =
-        s.kind == AudioKind.chapter && s.queue?.chapter == chapter && s.active;
+        s.kind == AudioKind.chapter &&
+        s.playlist == null &&
+        s.queue?.chapter == chapter &&
+        s.active;
+    // The player opens at once (no wait for the chapter to load); it shows
+    // "Loading" until the chapter is ready.
     if (loaded && verseId == null) {
       // Same chapter: keep its place, and make sure it is playing.
-      if (!s.playing) await audio.toggle();
+      if (!s.playing) unawaited(audio.toggle());
     } else {
-      await audio.playChapter(chapter, verseId: verseId);
+      unawaited(audio.playChapter(chapter, verseId: verseId));
     }
-    if (context.mounted) openPlayer(context);
+    openPlayer(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final ui = UiStyles(AppColors.of(context));
     final top = MediaQuery.paddingOf(context).top;
     final index = ref.watch(chaptersIndexProvider).value;
     final lang = ref.watch(languageProvider);
@@ -123,26 +130,17 @@ class _ListenLibraryScreenState extends ConsumerState<ListenLibraryScreen> {
                           verseId: resume ? place?.verseId : null,
                         ),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        Space.readingSide,
-                        Space.s24,
-                        Space.readingSide,
-                        Space.s12,
-                      ),
-                      child: Semantics(
-                        header: true,
-                        child: Text('All chapters', style: ui.emptyTitle),
-                      ),
+                    _SectionHeader(
+                      title: 'Listen what you feel',
+                      onMore: () => context.push('/listen/feelings'),
                     ),
                   ],
                 ),
               ),
-              if (items.isNotEmpty)
-                _ChapterTiles(
-                  items: items,
-                  onPlay: (chapter) => _play(context, ref, chapter),
-                ),
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: ListenMetrics.maxTextScale,
+                child: const FeelingRow(),
+              ),
             ],
           ),
         ),
@@ -199,8 +197,8 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Chapters as a fanned stack of cards. Swipe right to send the front card
-/// away and bring up the next; swipe left to bring the last one back.
+/// Chapters as cards in one sideways row, starting at the last chapter
+/// heard.
 class _ChapterDeck extends StatefulWidget {
   const _ChapterDeck({
     required this.items,
@@ -218,48 +216,13 @@ class _ChapterDeck extends StatefulWidget {
   State<_ChapterDeck> createState() => _ChapterDeckState();
 }
 
-class _ChapterDeckState extends State<_ChapterDeck>
-    with SingleTickerProviderStateMixin {
-  late final _pos = AnimationController.unbounded(
-    vsync: this,
-    value: widget.initial.clamp(0, widget.items.length - 1).toDouble(),
-  );
-
-  int get _last => widget.items.length - 1;
+class _ChapterDeckState extends State<_ChapterDeck> {
+  ScrollController? _scroll;
 
   @override
   void dispose() {
-    _pos.dispose();
+    _scroll?.dispose();
     super.dispose();
-  }
-
-  void _drag(DragUpdateDetails d, double width) {
-    _pos.stop();
-    _pos.value = (_pos.value + d.primaryDelta! / width).clamp(
-      0.0,
-      _last.toDouble(),
-    );
-  }
-
-  void _release(DragEndDetails d) {
-    final v = d.primaryVelocity ?? 0;
-    final p = _pos.value;
-    final target = v > ListenMetrics.deckFlick
-        ? p.floor() + 1
-        : v < -ListenMetrics.deckFlick
-        ? p.ceil() - 1
-        : p.round();
-    _goTo(target);
-  }
-
-  void _goTo(int target) {
-    final t = target.clamp(0, _last).toDouble();
-    final motion = Motion.of(context);
-    if (motion.reduced) {
-      _pos.value = t;
-    } else {
-      _pos.animateTo(t, duration: motion.pageSwap, curve: AppCurves.standard);
-    }
   }
 
   @override
@@ -271,100 +234,81 @@ class _ChapterDeckState extends State<_ChapterDeck>
           ListenMetrics.deckMaxWidth,
         );
         final h = w * ListenMetrics.deckAspect;
-        return AnimatedBuilder(
-          animation: _pos,
-          builder: (context, _) {
-            final p = _pos.value;
-            final front = p.round();
-            final first = p.floor();
-            final cards = <Widget>[];
-            // Back to front, so the front card paints last.
-            for (
-              var i = math.min(_last, first + ListenMetrics.deckBehind);
-              i >= first;
-              i--
-            ) {
-              cards.add(_placed(i, i - p, w, h, i == front));
-            }
-            return Column(
-              children: [
-                Semantics(
-                  container: true,
-                  label: 'Chapters',
-                  value: 'Chapter ${front + 1} of ${widget.items.length}',
-                  increasedValue: front < _last
-                      ? 'Chapter ${front + 2} of ${widget.items.length}'
-                      : null,
-                  decreasedValue: front > 0
-                      ? 'Chapter $front of ${widget.items.length}'
-                      : null,
-                  onIncrease: front < _last ? () => _goTo(front + 1) : null,
-                  onDecrease: front > 0 ? () => _goTo(front - 1) : null,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragUpdate: (d) => _drag(d, w),
-                    onHorizontalDragEnd: _release,
-                    child: SizedBox(
-                      height: h + Space.s48,
-                      width: double.infinity,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        clipBehavior: Clip.none,
-                        children: cards,
-                      ),
-                    ),
+        final first = widget.initial.clamp(0, widget.items.length - 1);
+        _scroll ??= ScrollController(
+          initialScrollOffset: first * (w + ListenMetrics.cardGap),
+        );
+        return Padding(
+          padding: const EdgeInsets.only(top: Space.s8),
+          child: SizedBox(
+            height: h,
+            child: ListView.separated(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.readingSide,
+              ),
+              itemCount: widget.items.length,
+              separatorBuilder: (_, _) =>
+                  const SizedBox(width: ListenMetrics.cardGap),
+              itemBuilder: (context, i) {
+                final item = widget.items[i];
+                final resume = widget.resume?.chapter == item.chapter
+                    ? widget.resume!.label
+                    : null;
+                return SizedBox(
+                  width: w,
+                  child: _DeckCard(
+                    item: item,
+                    resume: resume,
+                    onTap: () =>
+                        widget.onPlay(item.chapter, resume: resume != null),
                   ),
-                ),
-                const SizedBox(height: Space.s8),
-                _DeckDots(count: widget.items.length, index: front),
-              ],
-            );
-          },
+                );
+              },
+            ),
+          ),
         );
       },
     );
   }
+}
 
-  /// Puts card [i] at offset [d] from the front (negative: leaving).
-  Widget _placed(int i, double d, double w, double h, bool isFront) {
-    double dx, dy = 0, turn, scale = 1, opacity = 1;
-    if (d <= 0) {
-      final t = -d;
-      dx = t * w * ListenMetrics.deckThrow;
-      turn = ListenMetrics.deckTilt + t * ListenMetrics.deckThrowTilt;
-    } else {
-      dx = -d * ListenMetrics.deckFanShift;
-      dy = d * ListenMetrics.deckFanDrop;
-      turn = ListenMetrics.deckTilt - d * ListenMetrics.deckFanTilt;
-      scale = 1 - d * ListenMetrics.deckFanScale;
-      opacity = (ListenMetrics.deckBehind - d + 1).clamp(0.0, 1.0);
-    }
-    final item = widget.items[i];
-    final resume = widget.resume?.chapter == item.chapter
-        ? widget.resume!.label
-        : null;
-    Widget card = SizedBox(
-      width: w,
-      height: h,
-      child: _DeckCard(
-        item: item,
-        resume: resume,
-        onTap: () => widget.onPlay(item.chapter, resume: resume != null),
+/// A section title with "See more" on the right.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.onMore});
+
+  final String title;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final ui = UiStyles(c);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.readingSide,
+        Space.s24,
+        Space.s8,
+        Space.s8,
       ),
-    );
-    if (!isFront) {
-      card = IgnorePointer(child: ExcludeSemantics(child: card));
-    }
-    return Transform.translate(
-      key: ValueKey(item.chapter),
-      // The fan peeks out on the left, so the stack sits a little right.
-      offset: Offset(dx + ListenMetrics.deckCentre, dy),
-      child: Transform.rotate(
-        angle: turn,
-        child: Transform.scale(
-          scale: scale,
-          child: Opacity(opacity: opacity, child: card),
-        ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: ui.emptyTitle),
+            ),
+          ),
+          TextButton(
+            onPressed: onMore,
+            style: TextButton.styleFrom(
+              foregroundColor: c.accentText,
+              minimumSize: const Size(Touch.minTarget, Touch.minTarget),
+            ),
+            child: const Text('See more'),
+          ),
+        ],
       ),
     );
   }
@@ -393,6 +337,7 @@ class _DeckCard extends ConsumerWidget {
       audioControllerProvider.select(
         (s) =>
             s.kind == AudioKind.chapter &&
+            s.playlist == null &&
             s.queue?.chapter == item.chapter &&
             s.active,
       ),
@@ -424,33 +369,27 @@ class _DeckCard extends ConsumerWidget {
               onTap: onTap,
               child: Stack(
                 children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      Space.s16,
-                      Space.s16,
-                      locked
-                          ? Space.s16 + ListenMetrics.lockBadge + Space.s8
-                          : Space.s16,
-                      Space.s16 + Touch.minTarget + Space.s12,
-                    ),
+                  // The chapter's name in the reading language, then its
+                  // number, like a song and its artist: bottom left.
+                  Positioned(
+                    left: Space.s16,
+                    right: Space.s16,
+                    bottom: Space.s16,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // The chapter's name in the reading language, then its
-                        // number, like a song and its artist.
-                        Flexible(
-                          child: Text(
-                            item.title,
-                            maxLines: 4,
-                            overflow: TextOverflow.ellipsis,
-                            style: chapterNameStyle(
-                              ui.emptyTitle.copyWith(
-                                fontSize: ListenMetrics.cardTitle,
-                                fontWeight: FontWeight.w700,
-                                color: ListenArtColors.onArt,
-                              ),
-                              lang,
+                        Text(
+                          item.title,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: chapterNameStyle(
+                            ui.emptyTitle.copyWith(
+                              fontSize: ListenMetrics.cardTitle,
+                              fontWeight: FontWeight.w700,
+                              color: ListenArtColors.onArt,
                             ),
+                            lang,
                           ),
                         ),
                         const SizedBox(height: Space.s4),
@@ -458,7 +397,10 @@ class _DeckCard extends ConsumerWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                chapterLabel(item.chapter, lang),
+                                resume == null
+                                    ? chapterLabel(item.chapter, lang)
+                                    : '${chapterLabel(item.chapter, lang)}'
+                                          ' · Continue $resume',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: chapterNameStyle(
@@ -482,21 +424,14 @@ class _DeckCard extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  // Always at the same spot: the card's bottom left.
-                  if (!locked)
-                    Positioned(
-                      left: Space.s16,
-                      bottom: Space.s16,
-                      child: _PlayPill(
-                        label: resume == null ? 'Play' : 'Continue',
-                      ),
-                    ),
-                  if (locked)
-                    Positioned(
-                      top: Space.s12,
-                      right: Space.s12,
-                      child: _LockBadge(chapter: item.chapter),
-                    ),
+                  // Top right: a lock when it needs Shravan, else play.
+                  Positioned(
+                    top: Space.s12,
+                    right: Space.s12,
+                    child: locked
+                        ? _LockBadge(chapter: item.chapter)
+                        : const _PlayBadge(),
+                  ),
                 ],
               ),
             ),
@@ -507,57 +442,23 @@ class _DeckCard extends ConsumerWidget {
   }
 }
 
-/// The dark pill with a white play disc at the foot of a deck card.
-class _PlayPill extends StatelessWidget {
-  const _PlayPill({required this.label});
-
-  final String label;
+/// The white play disc on the top right of an open chapter card.
+class _PlayBadge extends StatelessWidget {
+  const _PlayBadge();
 
   @override
   Widget build(BuildContext context) {
-    final ui = UiStyles(AppColors.of(context));
     return Container(
-      constraints: const BoxConstraints(minHeight: Touch.minTarget),
-      padding: const EdgeInsets.fromLTRB(
-        Space.s4,
-        Space.s4,
-        Space.s16,
-        Space.s4,
+      width: ListenMetrics.lockBadge,
+      height: ListenMetrics.lockBadge,
+      decoration: const BoxDecoration(
+        color: ListenArtColors.disc,
+        shape: BoxShape.circle,
       ),
-      decoration: BoxDecoration(
-        color: ListenArtColors.pill,
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: ListenArtColors.pillBorder),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: ListenMetrics.playDisc,
-            height: ListenMetrics.playDisc,
-            decoration: const BoxDecoration(
-              color: ListenArtColors.disc,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              LucideIcons.play,
-              size: IconSizes.small,
-              color: ListenArtColors.discIcon,
-            ),
-          ),
-          const SizedBox(width: Space.s12),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ui.label(
-                size: ListenMetrics.pillLabel,
-                color: ListenArtColors.onArt,
-              ),
-            ),
-          ),
-        ],
+      child: const Icon(
+        LucideIcons.play,
+        size: ListenMetrics.lockIcon,
+        color: ListenArtColors.discIcon,
       ),
     );
   }
@@ -622,213 +523,6 @@ class _LockBadgeState extends State<_LockBadge>
           LucideIcons.lock,
           size: ListenMetrics.lockIcon,
           color: ListenArtColors.onArt,
-        ),
-      ),
-    );
-  }
-}
-
-/// A short window of dots under the deck; the current one is a pill.
-class _DeckDots extends StatelessWidget {
-  const _DeckDots({required this.count, required this.index});
-
-  final int count;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    const shown = ListenMetrics.dotsShown;
-    final start = count <= shown
-        ? 0
-        : (index - shown ~/ 2).clamp(0, count - shown);
-    final end = math.min(count, start + shown);
-    return ExcludeSemantics(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = start; i < end; i++)
-            AnimatedContainer(
-              duration: Motion.of(context).crossFade,
-              margin: const EdgeInsets.symmetric(horizontal: Space.s4 / 2),
-              width: i == index ? ListenMetrics.dotActive : ListenMetrics.dot,
-              height: ListenMetrics.dot,
-              decoration: BoxDecoration(
-                color: i == index ? c.accent : c.hairline,
-                borderRadius: BorderRadius.circular(Radii.pill),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Every chapter as a rounded tile in one sideways row.
-class _ChapterTiles extends StatelessWidget {
-  const _ChapterTiles({required this.items, required this.onPlay});
-
-  final List<_ChapterItem> items;
-  final ValueChanged<int> onPlay;
-
-  @override
-  Widget build(BuildContext context) {
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: ListenMetrics.maxTextScale,
-      child: SizedBox(
-        height: ListenMetrics.tileHeight,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: Space.readingSide),
-          itemCount: items.length,
-          separatorBuilder: (_, _) => const SizedBox(width: Space.s12),
-          itemBuilder: (context, i) => _ChapterTile(
-            item: items[i],
-            onTap: () => onPlay(items[i].chapter),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChapterTile extends ConsumerWidget {
-  const _ChapterTile({required this.item, required this.onTap});
-
-  final _ChapterItem item;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = AppColors.of(context);
-    final ui = UiStyles(c);
-    final info = ref.watch(chapterAudioInfoProvider(item.chapter)).value;
-    final length = info == null ? '' : ' · ${formatDuration(info.ms)}';
-    final playingHere = ref.watch(
-      audioControllerProvider.select(
-        (s) =>
-            s.kind == AudioKind.chapter &&
-            s.queue?.chapter == item.chapter &&
-            s.active,
-      ),
-    );
-    final playing = ref.watch(audioControllerProvider.select((s) => s.playing));
-    final locked = ref.watch(chapterLockedProvider(item.chapter));
-    final lang = ref.watch(languageProvider);
-    return SizedBox(
-      width: ListenMetrics.tileWidth,
-      child: ChapterArt(
-        chapter: item.chapter,
-        radius: Radii.card,
-        numeralSize: ListenMetrics.tileNumeral,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Semantics(
-                container: true,
-                button: true,
-                label:
-                    'Chapter ${item.chapter}, ${item.title}, '
-                    '${item.verses} verses$length'
-                    '${locked ? '. Locked' : ''}',
-                excludeSemantics: true,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: onTap,
-                    child: Padding(
-                      padding: const EdgeInsets.all(Space.s12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (playingHere)
-                            SoundWave(
-                              playing: playing,
-                              color: ListenArtColors.onArt,
-                            ),
-                          const Spacer(),
-                          Text(
-                            item.title,
-                            maxLines: 4,
-                            overflow: TextOverflow.ellipsis,
-                            style: chapterNameStyle(
-                              ui
-                                  .label(
-                                    size: ListenMetrics.tileTitle,
-                                    color: ListenArtColors.onArt,
-                                  )
-                                  .copyWith(fontWeight: FontWeight.w700),
-                              lang,
-                            ),
-                          ),
-                          const SizedBox(height: Space.s8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  chapterLabel(item.chapter, lang),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: chapterNameStyle(
-                                    ui.label(
-                                      size: ListenMetrics.tileSubtitle,
-                                      color: ListenArtColors.onArtSoft,
-                                    ),
-                                    lang,
-                                  ),
-                                ),
-                              ),
-                              // "Play →" pill, like the reference's "Open →".
-                              if (!locked)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: Space.s8,
-                                    vertical: Space.s4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: ListenArtColors.pill,
-                                    borderRadius: BorderRadius.circular(
-                                      Radii.pill,
-                                    ),
-                                    border: Border.all(
-                                      color: ListenArtColors.pillBorder,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        'Play',
-                                        style: ui.label(
-                                          size: 12,
-                                          color: ListenArtColors.onArt,
-                                        ),
-                                      ),
-                                      const SizedBox(width: Space.s4),
-                                      const Icon(
-                                        LucideIcons.arrow_right,
-                                        size: IconSizes.small - 6,
-                                        color: ListenArtColors.onArt,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (locked)
-              Positioned(
-                top: Space.s8,
-                right: Space.s8,
-                child: IgnorePointer(child: _LockBadge(chapter: item.chapter)),
-              ),
-          ],
         ),
       ),
     );
