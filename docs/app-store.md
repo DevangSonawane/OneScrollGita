@@ -160,3 +160,13 @@ Apple does not accept the 1080 x 1920 Play screenshots. Required:
 - Version 1.1.1 in App Store Connect: new subtitle "As It Is: English Shloka Audio", new English and
   Hindi keywords, app preview video (store/video/ios/preview-ios.mp4). See store/app-store-aso-2026-11-30.md.
 - Build 14 attached to version 1.1.1 (2026-11-30). Next: Add for Review (owner).
+
+## 1.1.2 (15), 2026-11-30: new first launch, Listen what you feel
+
+- Built with `flutter build ipa --release --build-name=1.1.2 --build-number=15 --dart-define-from-file=auth.env.json`,
+  uploaded with `xcodebuild -exportArchive` (method app-store-connect, destination upload) at 22:50 IST.
+- Includes the new first-launch slides and "Listen what you feel" (both still reviewed:false in docs/review-needed.md).
+- What's New (English and Hindi) approved by the owner on 2026-11-30.
+- Build 15 attached and submitted for review 2026-11-30 ~23:00 IST ("Waiting for Review"), automatic release
+  after approval, all users at once. The owner chose to submit with the reviewed:false onboarding and feeling content as is.
+- Expedited review requested 2026-11-30 (reason: Gita Jayanti); Apple confirmed "We'll expedite review" at once. The form asked for no reason text.
