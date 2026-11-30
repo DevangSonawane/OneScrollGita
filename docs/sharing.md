@@ -1,8 +1,8 @@
 # Sharing verses
 
-Spec: docs/PRD_v16.md. Each verse in the reader has a share button. It
-shares a picture of the verse (post 4:5 or story 9:16), the translation and a
-link:
+Spec: docs/PRD_v16.md. Each verse in the reader has a share button. One tap
+opens the system share sheet (no Story/Post choice) with a full-screen 9:16
+picture of the verse, the translation and a link:
 
     https://onescrollgita.asynk.in/v/2.47        (ranges: /v/1.16-18)
 
@@ -16,7 +16,7 @@ link:
   "Open in One Scroll Gita" (`gitaapp://open/verse?id=…`) and "Get the app".
 - **App not installed:** the store. Play carries the verse as the install
   referrer, so first launch ends on it; the App Store can't.
-- **Story share:** the link is copied too, for Instagram's link sticker.
+- **Every share:** the link is copied too, for Instagram's link sticker.
 
 ## Setup
 

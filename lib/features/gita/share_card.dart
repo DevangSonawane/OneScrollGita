@@ -147,14 +147,17 @@ Future<List<int>> renderToPng(
   return data!.buffer.asUint8List();
 }
 
-/// Shares a picture of the verse with its text and link.
+/// Shares a picture of the verse with its text and link, straight to the
+/// system share sheet. Always the full-screen story card, which fills
+/// Instagram Stories and WhatsApp Status and still reads as a picture in
+/// chats (owner, 2026-11-30: no Story/Post choice).
 Future<void> shareVerse(
   BuildContext context,
   VerseEntry entry,
   String lang, {
-  ShareFormat format = ShareFormat.post,
   Rect? origin,
 }) async {
+  const format = ShareFormat.story;
   final png = await renderToPng(
     context,
     ShareCard(entry: entry, lang: lang, format: format),
@@ -169,21 +172,19 @@ Future<void> shareVerse(
   final text =
       '“${entry.translation(lang)}”\n— Bhagavad-gītā ${entry.label}\n\n'
       'Read it in One Scroll Gita: $link';
-  if (format == ShareFormat.story) {
-    // Instagram takes no link from the share sheet: the link sticker needs
-    // it pasted (PRD_v16 section 4).
-    await Clipboard.setData(ClipboardData(text: link));
-    if (context.mounted) {
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Link copied. Add it to your story with the link sticker.',
-            ),
+  // Instagram takes no link from the share sheet: the link sticker needs
+  // it pasted (PRD_v16 section 4).
+  await Clipboard.setData(ClipboardData(text: link));
+  if (context.mounted) {
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Link copied. Add it to your story with the link sticker.',
           ),
-        );
-    }
+        ),
+      );
   }
   await SharePlus.instance.share(
     ShareParams(
@@ -191,64 +192,6 @@ Future<void> shareVerse(
       subject: 'Bhagavad-gītā ${entry.label}',
       files: [XFile(file.path, mimeType: 'image/png')],
       sharePositionOrigin: origin,
-    ),
-  );
-}
-
-/// Asks Story or Post. Instagram and WhatsApp then offer Story / Status from
-/// the system share sheet.
-Future<ShareFormat?> pickShareFormat(BuildContext context) {
-  final c = AppColors.of(context);
-  final ui = UiStyles(c);
-  Widget option(
-    BuildContext sheet,
-    ShareFormat f,
-    IconData icon,
-    String title,
-    String subtitle,
-  ) => ListTile(
-    minTileHeight: Touch.minTarget + 16,
-    leading: Icon(icon, color: c.accentText),
-    title: Text(title, style: ui.label(size: 16)),
-    subtitle: Text(subtitle, style: ui.body(size: 13)),
-    onTap: () => Navigator.of(sheet).pop(f),
-  );
-  return showModalBottomSheet<ShareFormat>(
-    context: context,
-    useRootNavigator: true,
-    builder: (sheet) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.s16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.readingSide,
-                Space.s8,
-                Space.readingSide,
-                Space.s8,
-              ),
-              child: Text('Share verse', style: ui.emptyTitle),
-            ),
-            option(
-              sheet,
-              ShareFormat.story,
-              Icons.smartphone_rounded,
-              'Story',
-              'Full screen, for Instagram Stories and WhatsApp Status',
-            ),
-            option(
-              sheet,
-              ShareFormat.post,
-              Icons.crop_portrait_rounded,
-              'Post',
-              'A card for chats and feeds',
-            ),
-          ],
-        ),
-      ),
     ),
   );
 }

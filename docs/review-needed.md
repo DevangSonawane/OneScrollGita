@@ -284,3 +284,7 @@ Users reported not getting reminders. Code fixes: reminder channels are now high
   "A verse from the Bhagavad-gītā · One Scroll Gita" / "Open this verse in One Scroll Gita:
   the Bhagavad-gītā, one verse at a time."
 - Story share note: "Link copied. Add it to your story with the link sticker."
+
+## App Store search update (2026-11-30)
+- `store/app-store-aso-2026-11-30.md`: English keywords, Hindi keywords, Gita Jayanti In-App Event text (English and Hindi). reviewed: false.
+- Custom product page promotional text (English and Hindi, 3 pages) in `store/app-store-aso-2026-11-30.md`. reviewed: false.

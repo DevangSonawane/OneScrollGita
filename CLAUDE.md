@@ -71,4 +71,4 @@
 - Every Listen widget or control goes through `quickActionRoute` (Start Listening). Without Shravan it opens the paywall; widgets never decide access and never get purchase data.
 
 ## v12 additions (store growth)
-- v12 spec is in docs/PRD_v12.md: the store's own review sheet via `in_app_review` after the daily streak popup (3-day streak, at most 3 asks, 120 days apart), and edge-to-edge in MainActivity. No custom "rate us" gates, no asks at launch or behind paywalls.
+- v12 spec is in docs/PRD_v12.md: the store's own review sheet via `in_app_review` after the daily streak popup (second reading day and 10 verses, at most 3 asks, 90 days apart; owner 2026-11-30), and edge-to-edge in MainActivity. No custom "rate us" gates, no asks at launch or behind paywalls.

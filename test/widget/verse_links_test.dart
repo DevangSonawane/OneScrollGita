@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:versescroll/app/router.dart';
 import 'package:versescroll/features/gita/reader_screen.dart';
@@ -55,5 +56,28 @@ void main() {
     app.container.read(routerProvider).go('/v/2.47');
     await settle(tester, 5);
     expect(_location(app), startsWith('/welcome'));
+  });
+
+  testWidgets('Share goes straight to sharing, with no Story/Post choice', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    app.container.read(routerProvider).go('/v/2.47');
+    await settle(tester, 5);
+    final share = find.byWidgetPredicate(
+      (w) =>
+          w is Icon &&
+          (w.icon == Icons.ios_share_rounded || w.icon == Icons.share_rounded),
+    );
+    expect(share, findsWidgets);
+    await tester.ensureVisible(share.first);
+    await tester.pump(const Duration(milliseconds: 500));
+    await Scrollable.ensureVisible(tester.element(share.first), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(share.first);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Share verse'), findsNothing);
+    expect(find.text('Story'), findsNothing);
+    expect(find.text('Post'), findsNothing);
   });
 }

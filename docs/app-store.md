@@ -150,3 +150,13 @@ Apple does not accept the 1080 x 1920 Play screenshots. Required:
 - 1.1.0 (11) was removed from review; build 12 (pricing change, chapter 1 free to hear) submitted
   14:08 IST together with `sadhak_monthly`.
 - Xcode had no saved account; the owner signed in again before the upload.
+
+## 1.1.1 (14), 2026-11-30: store search update
+
+- Built with `flutter build ipa --release --build-name=1.1.1 --build-number=14 --dart-define-from-file=auth.env.json`,
+  uploaded with `xcodebuild -exportArchive` (method app-store-connect, destination upload). Upload succeeded 13:08 IST.
+- Declares English and Hindi (CFBundleLocalizations, knownRegions) so the store page lists both.
+- Includes: rating prompt on the second reading day (PRD_v12), one-tap verse share (PRD_v16).
+- Version 1.1.1 in App Store Connect: new subtitle "As It Is: English Shloka Audio", new English and
+  Hindi keywords, app preview video (store/video/ios/preview-ios.mp4). See store/app-store-aso-2026-11-30.md.
+- Build 14 attached to version 1.1.1 (2026-11-30). Next: Add for Review (owner).

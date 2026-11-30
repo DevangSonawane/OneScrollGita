@@ -3,18 +3,24 @@ import 'streak.dart';
 
 /// When to show the store's own "rate this app" sheet (PRD_v12).
 ///
-/// Only at a calm, happy moment: the reader has a streak of at least
-/// [minStreak] days, has been asked fewer than [maxAsks] times, and at
-/// least [minDaysBetween] days have passed since the last ask. The store
+/// Only at a calm, happy moment: the reader has come back on at least
+/// [minReadingDays] different days (not necessarily in a row), has read at
+/// least [minVerses] verses, has been asked fewer than [maxAsks] times, and
+/// at least [minDaysBetween] days have passed since the last ask. The store
 /// may still decide not to show its sheet; that is fine.
+///
+/// Owner, 2026-11-30: the old 3-day-streak rule was reached by almost no
+/// one, so a reader who returns on a second day is asked instead.
 class ReviewPromptRule {
   const ReviewPromptRule({
-    this.minStreak = 3,
+    this.minReadingDays = 2,
+    this.minVerses = 10,
     this.maxAsks = 3,
-    this.minDaysBetween = 120,
+    this.minDaysBetween = 90,
   });
 
-  final int minStreak;
+  final int minReadingDays;
+  final int minVerses;
   final int maxAsks;
   final int minDaysBetween;
 
@@ -24,7 +30,8 @@ class ReviewPromptRule {
     required int timesAsked,
     String? lastAskedDate,
   }) {
-    if (stats.currentStreak < minStreak) return false;
+    if (stats.totalDays < minReadingDays) return false;
+    if (stats.totalVerses < minVerses) return false;
     if (timesAsked >= maxAsks) return false;
     if (lastAskedDate == null) return true;
     if (parseDateKey(lastAskedDate) == null) return true;

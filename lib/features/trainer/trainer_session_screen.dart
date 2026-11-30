@@ -898,10 +898,8 @@ class _LearnedView extends ConsumerWidget {
         const SizedBox(height: Space.s8),
         TextButton.icon(
           onPressed: () async {
-            final format = await pickShareFormat(context);
-            if (format == null || !context.mounted) return;
             try {
-              await shareVerse(context, entry, lang, format: format);
+              await shareVerse(context, entry, lang);
             } catch (_) {
               if (context.mounted) {
                 showToast(context, 'Could not share. Please try again.');

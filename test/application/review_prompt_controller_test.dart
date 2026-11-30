@@ -14,7 +14,7 @@ StreakStats streak(int n) => StreakStats(
   currentStreak: n,
   longestStreak: n,
   totalDays: n,
-  totalVerses: n,
+  totalVerses: n * 10,
   todayCounted: true,
   lastSevenDays: const [false, false, false, false, false, false, true],
 );
@@ -44,15 +44,15 @@ Future<(ProviderContainer, FakeStoreReview, SettingsRepository)> setUpWith(
 }
 
 void main() {
-  test('asks on a 3-day streak and records the ask', () async {
-    final (c, store, repo) = await setUpWith(3);
+  test('asks on the second reading day and records the ask', () async {
+    final (c, store, repo) = await setUpWith(2);
     expect(await c.read(reviewPromptProvider).maybeAsk(), isTrue);
     expect(store.requests, 1);
     expect(repo.reviewAskCount, 1);
     expect(repo.reviewAskedDate, '2026-12-20');
   });
 
-  test('does not ask on a short streak', () async {
+  test('does not ask on the first reading day', () async {
     final (c, store, repo) = await setUpWith(1);
     expect(await c.read(reviewPromptProvider).maybeAsk(), isFalse);
     expect(store.requests, 0);

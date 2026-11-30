@@ -47,8 +47,8 @@ web (licence not checked for the web).
 
 | Item | Value |
 | --- | --- |
-| Verse share (post or story) | Picture + translation + "Read it in One Scroll Gita: <link>", as today, with the new link. |
-| Story | The link is also copied, with a note: "Link copied. Add it to your story with the link sticker." Instagram doesn't take a link from the share sheet. |
+| Verse share | One tap opens the system share sheet: the full-screen 9:16 picture + translation + "Read it in One Scroll Gita: <link>". No Story/Post choice (owner, 2026-11-30): the tall picture fills Instagram Stories and WhatsApp Status and still works in chats. |
+| Link copied | Every share also copies the link, with a note: "Link copied. Add it to your story with the link sticker." Instagram doesn't take a link from the share sheet. |
 | Streak and completion shares | Use the site's home (`https://onescrollgita.asynk.in`), which `AppLinks.shareLink` was waiting for. |
 
 ## 5. App setup
@@ -64,4 +64,5 @@ web (licence not checked for the web).
 - [x] Play app signing SHA-256 in `assetlinks.json`; `web_link/` uploaded to
   `public_html/onescrollgita` and one `/v/` rule added to its `.htaccess` (deployed 2026-11-29).
   Google's Digital Asset Links API confirms the Android link.
+- [x] One-tap share, no Story/Post choice (owner, 2026-11-30)
 - [ ] Test from Instagram on both phones (Apple's CDN may take up to a day to pick up the file)
