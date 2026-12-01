@@ -70,5 +70,9 @@
 - v11 spec is in docs/PRD_v11.md: Listen widget (iPhone Home and Lock Screen, Android home screen), Listen control (Control Center, Android Quick Settings).
 - Every Listen widget or control goes through `quickActionRoute` (Start Listening). Without Shravan it opens the paywall; widgets never decide access and never get purchase data.
 
+## v17 additions (App Clip, Smart Stack)
+- v17 spec is in docs/PRD_v17.md: a native SwiftUI App Clip (ios/GitaClip) for shared verse links, and Smart Stack relevance on the daily verse and Listen widgets.
+- The clip reads ios/GitaWatch/Shared/gita_watch.json (shared with the watch, written only by tool/build_watch_scripture.dart). No network, no purchases, no sign-in in the clip.
+
 ## v12 additions (store growth)
 - v12 spec is in docs/PRD_v12.md: the store's own review sheet via `in_app_review` after the daily streak popup (second reading day and 10 verses, at most 3 asks, 90 days apart; owner 2026-11-30), and edge-to-edge in MainActivity. No custom "rate us" gates, no asks at launch or behind paywalls.

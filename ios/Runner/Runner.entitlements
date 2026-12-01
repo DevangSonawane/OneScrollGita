@@ -5,6 +5,11 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:onescrollgita.asynk.in</string>
+		<string>appclips:onescrollgita.asynk.in</string>
+	</array>
+	<key>com.apple.developer.associated-appclip-app-identifiers</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.onescrollgita.app.Clip</string>
 	</array>
 	<key>com.apple.developer.applesignin</key>
 	<array>

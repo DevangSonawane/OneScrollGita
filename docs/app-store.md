@@ -170,3 +170,20 @@ Apple does not accept the 1080 x 1920 Play screenshots. Required:
 - Build 15 attached and submitted for review 2026-11-30 ~23:00 IST ("Waiting for Review"), automatic release
   after approval, all users at once. The owner chose to submit with the reviewed:false onboarding and feeling content as is.
 - Expedited review requested 2026-11-30 (reason: Gita Jayanti); Apple confirmed "We'll expedite review" at once. The form asked for no reason text.
+
+## 1.1.3 (17), 2026-12-01: App Clip, Smart Stack timing, new header
+
+- Built with `flutter build ipa --release --build-name=1.1.3 --build-number=17 --dart-define-from-file=auth.env.json`,
+  uploaded with `xcodebuild -exportArchive` (destination upload) at 17:05 IST, no warnings.
+- Build 16 was uploaded first but got ITMS-90876 (missing `associated-appclip-app-identifiers`). Fixed in
+  `ios/Runner/Runner.entitlements` (that key plus `appclips:onescrollgita.asynk.in`); do not use build 16.
+- Contains the App Clip `com.onescrollgita.app.Clip` (6.9 MB, PRD_v17) and Smart Stack timing.
+- Product page header: `store/ios/header/header-3840x1646.png` (owner's second banner, 2026-12-01; Hindi uses the English one).
+- App Clip card (English and Hindi): `store/ios/app-clip/card-1800x1200.jpg` (chapter 2 art), action Open, subtitle
+  "Read this Bhagavad Gita verse." (owner's wording) / "यह भगवद गीता श्लोक पढ़ें।". Domain status: 1 valid domain.
+- Submitted for review 2026-12-01 17:20 IST ("Ready for Review"), build 17.
+- What's New written by Claude Code (reviewed: false, see docs/review-needed.md).
+- Website: `.well-known/apple-app-site-association` with the `appclips` section deployed on Hostinger 2026-12-01.
+  `v/index.html` (App Clip banner tag) is NOT uploaded yet: upload it after 1.1.3 is live (web_link/UPLOAD.md).
+- Gita Jayanti event: its card image was submitted alone (Asset Library) on 2026-12-01 15:38 and is in review;
+  the event itself can be submitted only after that image is approved.

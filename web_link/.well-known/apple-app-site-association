@@ -6,5 +6,8 @@
         "components": [{ "/": "/v/*", "comment": "Shared verse links (docs/PRD_v16.md)" }]
       }
     ]
+  },
+  "appclips": {
+    "apps": ["5MU65B6U3F.com.onescrollgita.app.Clip"]
   }
 }

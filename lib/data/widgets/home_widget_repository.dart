@@ -13,6 +13,11 @@ class HomeWidgetRepository {
   static const kHistory = 'history_items';
   static const kListen = 'listen_state';
   static const kStreak = 'streak_days';
+  static const kSmartStack = 'smart_stack';
+  static const kListenStarts = 'listen_starts';
+
+  /// Written by the App Clip (ios/GitaClip, PRD_v17): the verse it showed.
+  static const kClipVerse = 'clip_verse_id';
 
   static const _dailyProvider = 'com.example.versescroll.DailyVerseWidget';
   static const _historyProvider = 'com.example.versescroll.RecentWidget';
@@ -78,5 +83,49 @@ class HomeWidgetRepository {
       qualifiedAndroidName: _streakProvider,
       iOSName: _streakIos,
     );
+  }
+
+  /// Smart Stack timing (PRD_v17 section 2): the reading and listening
+  /// moments in minutes after midnight. Times of day only.
+  Future<void> saveSmartStack({required int read, int? listen}) async {
+    await _init();
+    await HomeWidget.saveWidgetData(
+      kSmartStack,
+      jsonEncode({'read': read, 'listen': listen}),
+    );
+    await HomeWidget.updateWidget(
+      qualifiedAndroidName: _dailyProvider,
+      iOSName: _dailyIos,
+    );
+    await HomeWidget.updateWidget(
+      qualifiedAndroidName: _listenProvider,
+      iOSName: _listenIos,
+    );
+  }
+
+  /// Recent times chapter audio started (minutes after midnight, newest
+  /// first).
+  Future<List<int>> listenStarts() async {
+    await _init();
+    final raw = await HomeWidget.getWidgetData<String>(kListenStarts);
+    if (raw == null) return const [];
+    try {
+      return (jsonDecode(raw) as List).whereType<int>().toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveListenStarts(List<int> starts) async {
+    await _init();
+    await HomeWidget.saveWidgetData(kListenStarts, jsonEncode(starts));
+  }
+
+  /// The verse the App Clip showed, once: it is cleared as it is read.
+  Future<String?> takeClipVerse() async {
+    await _init();
+    final id = await HomeWidget.getWidgetData<String>(kClipVerse);
+    if (id != null) await HomeWidget.saveWidgetData<String>(kClipVerse, null);
+    return id;
   }
 }

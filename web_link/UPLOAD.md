@@ -60,3 +60,14 @@ the third prints `Open in One Scroll Gita`. Then:
 ## Nothing else changes
 
 The privacy page and the rest of the site stay as they are.
+
+## App Clip update (docs/PRD_v17.md)
+
+Upload only after the app version that contains the App Clip is live on the
+App Store. Replace two files, same places as above:
+
+- `web_link/.well-known/apple-app-site-association` (adds the `appclips` section)
+- `web_link/v/index.html` (the banner tag names the App Clip)
+
+Then, in App Store Connect, set up the App Clip experiences (PRD_v17
+section 1). Apple's CDN may take up to a day to pick up the new Apple file.

@@ -9,10 +9,12 @@ import '../domain/verse_navigation.dart';
 import '../domain/daily_verse.dart';
 import '../domain/models/user_items.dart';
 import '../domain/local_date.dart';
+import '../domain/smart_stack.dart';
 import '../domain/streak.dart';
 import 'audio_providers.dart';
 import 'core_providers.dart';
 import 'library_providers.dart';
+import 'reminder_providers.dart';
 import 'scripture_providers.dart';
 import 'streak_providers.dart';
 
@@ -63,10 +65,26 @@ final widgetSyncProvider = Provider<void>((ref) {
     await ref.read(audioControllerProvider.notifier).toggle();
     return true;
   });
+  ref.listen(historyProvider, (_, next) {
+    sync.history(next.value);
+    sync.smartStack();
+  }, fireImmediately: true);
+  // Smart Stack timing (PRD_v17 section 2): the reminder time is the
+  // reading moment until there is a usual time; each chapter play start
+  // counts towards the usual listening time.
   ref.listen(
-    historyProvider,
-    (_, next) => sync.history(next.value),
-    fireImmediately: true,
+    reminderControllerProvider.select(
+      (s) => (s.settings.remindersEnabled, s.settings.reminderTime),
+    ),
+    (_, _) => sync.smartStack(),
+  );
+  ref.listen(
+    audioControllerProvider.select(
+      (s) => s.kind == AudioKind.chapter && s.active && s.playing,
+    ),
+    (was, now) {
+      if (now && was == false) sync.listenStarted();
+    },
   );
   // The streak widget (PRD_v14): the days read.
   ref.listen(
@@ -176,6 +194,41 @@ class _WidgetSync {
       if (key == _listenSent) return;
       _listenSent = key;
       await _widgets.saveListen(state);
+    } catch (_) {
+      // A widget that is a little out of date is fine.
+    }
+  }
+
+  String? _smartStackSent;
+
+  /// The reading and listening moments for the Smart Stack (PRD_v17).
+  Future<void> smartStack() async {
+    try {
+      final history = ref.read(historyProvider).value ?? const <SavedItem>[];
+      final reminders = ref.read(reminderControllerProvider).settings;
+      final read = readMoment([
+        for (final i in history) i.at,
+      ], reminder: reminders.remindersEnabled ? reminders.reminderTime : null);
+      final listen = listenMoment(await _widgets.listenStarts());
+      final key = '$read|$listen';
+      if (key == _smartStackSent) return;
+      _smartStackSent = key;
+      await _widgets.saveSmartStack(read: read, listen: listen);
+    } catch (_) {
+      // A widget that is a little out of date is fine.
+    }
+  }
+
+  /// Chapter audio started playing: one more listening time.
+  Future<void> listenStarted() async {
+    try {
+      final now = ref.read(clockProvider)();
+      final starts = addListenStart(
+        await _widgets.listenStarts(),
+        minuteOfDay(now),
+      );
+      await _widgets.saveListenStarts(starts);
+      await smartStack();
     } catch (_) {
       // A widget that is a little out of date is fine.
     }

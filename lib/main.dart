@@ -15,6 +15,7 @@ import 'application/reminder_providers.dart';
 import 'application/streak_providers.dart';
 import 'application/study_providers.dart';
 import 'application/ui_providers.dart';
+import 'application/widget_sync.dart';
 import 'core/config/app_links.dart';
 import 'core/config/audio_config.dart';
 import 'core/config/auth_config.dart';
@@ -77,26 +78,45 @@ Future<void> main() async {
 }
 
 /// Someone who installed from a shared verse link lands on that verse.
-/// Google Play hands the link's `referrer` to the app; read it once.
+/// Google Play hands the link's `referrer` to the app; read it once. On iOS
+/// the App Clip leaves the verse in the App Group, read once and cleared.
 Future<void> _openSharedVerseAfterInstall(
   ProviderContainer container,
   SharedPreferences prefs,
 ) async {
   const handledKey = 'installReferrerHandled';
+  if (defaultTargetPlatform == TargetPlatform.iOS) {
+    // The App Clip (PRD_v17) leaves the verse it showed in the App Group.
+    try {
+      final id = await container
+          .read(homeWidgetRepositoryProvider)
+          .takeClipVerse();
+      if (id != null) openSharedVerse(container, id);
+    } catch (_) {
+      // No App Group value: nothing to open.
+    }
+    return;
+  }
   if (defaultTargetPlatform != TargetPlatform.android) return;
   if (prefs.getBool(handledKey) ?? false) return;
   await prefs.setBool(handledKey, true);
   try {
     final details = await PlayInstallReferrer.installReferrer;
     final id = AppLinks.verseFromReferrer(details.installReferrer);
-    if (id == null || parseVerseId(id) == null) return;
-    container.read(readerJumpProvider.notifier).request(id);
-    // Before first launch completes, Begin goes to the reader instead.
-    if (container.read(settingsProvider).firstLaunchDone) {
-      container.read(routerProvider).go('/gita');
-    }
+    if (id != null) openSharedVerse(container, id);
   } catch (_) {
     // No Play services (sideloaded, emulator): nothing to open.
+  }
+}
+
+/// Opens [id] in the reader: now, or when first launch ends (Begin goes to
+/// the reader instead). Ignores anything that is not a verse id.
+@visibleForTesting
+void openSharedVerse(ProviderContainer container, String id) {
+  if (parseVerseId(id) == null) return;
+  container.read(readerJumpProvider.notifier).request(id);
+  if (container.read(settingsProvider).firstLaunchDone) {
+    container.read(routerProvider).go('/gita');
   }
 }
 

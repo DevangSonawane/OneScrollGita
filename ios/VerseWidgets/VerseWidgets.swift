@@ -196,11 +196,70 @@ private struct Header: View {
   }
 }
 
+// MARK: - Smart Stack timing (PRD_v17 section 2)
+//
+// The app writes "smart_stack": {read, listen} in minutes after midnight
+// (times of day only). Entries in the window from 30 minutes before the
+// moment to 90 minutes after carry relevance 1, others 0, so iOS can raise
+// the widget in a Smart Stack. iOS decides in the end.
+
+private struct SmartStackMoments: Decodable {
+  let read: Int?
+  let listen: Int?
+}
+
+enum SmartStack {
+  static let before = 30
+  static let after = 90
+  /// Same fallback as the app (domain/smart_stack.dart): 07:00.
+  static let defaultRead = 7 * 60
+
+  fileprivate static func moments() -> SmartStackMoments? {
+    guard
+      let raw = UserDefaults(suiteName: appGroup)?.string(forKey: "smart_stack"),
+      let data = raw.data(using: .utf8)
+    else { return nil }
+    return try? JSONDecoder().decode(SmartStackMoments.self, from: data)
+  }
+
+  static var readMoment: Int { moments()?.read ?? defaultRead }
+  static var listenMoment: Int? { moments()?.listen }
+
+  static func isInWindow(_ date: Date, moment: Int) -> Bool {
+    let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+    let m = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+    let d = ((m - moment) % 1440 + 1440) % 1440
+    return d >= 1440 - before || d < after
+  }
+
+  static func relevance(_ date: Date, moment: Int?) -> TimelineEntryRelevance? {
+    guard let moment else { return nil }
+    return TimelineEntryRelevance(score: isInWindow(date, moment: moment) ? 1 : 0)
+  }
+
+  /// The window starts and ends after [now], over the next [days] days.
+  static func boundaries(moment: Int, from now: Date, days: Int) -> [Date] {
+    let cal = Calendar.current
+    let today = cal.startOfDay(for: now)
+    var out: [Date] = []
+    for offset in -1..<days {
+      guard let day = cal.date(byAdding: .day, value: offset, to: today) else { continue }
+      for minutes in [moment - before, moment + after] {
+        if let t = cal.date(byAdding: .minute, value: minutes, to: day), t > now {
+          out.append(t)
+        }
+      }
+    }
+    return out
+  }
+}
+
 // MARK: - Verse of the day
 
 private struct DailyEntry: TimelineEntry {
   let date: Date
   let verse: VerseItem?
+  var relevance: TimelineEntryRelevance? = nil
 }
 
 private struct DailyProvider: TimelineProvider {
@@ -225,12 +284,21 @@ private struct DailyProvider: TimelineProvider {
     let items = readItems("daily_verses")
     let cal = Calendar.current
     let now = Date()
-    var entries = [DailyEntry(date: now, verse: Self.verse(on: now, in: items))]
+    // Entries also start and end each day's Smart Stack window (PRD_v17).
+    let moment = SmartStack.readMoment
+    var dates = [now]
     var day = cal.startOfDay(for: now)
     for _ in 0..<30 {
       guard let next = cal.date(byAdding: .day, value: 1, to: day) else { break }
       day = next
-      entries.append(DailyEntry(date: day, verse: Self.verse(on: day, in: items)))
+      dates.append(day)
+    }
+    let last = dates.last ?? now
+    dates += SmartStack.boundaries(moment: moment, from: now, days: 30).filter { $0 < last }
+    let entries = Set(dates).sorted().map {
+      DailyEntry(
+        date: $0, verse: Self.verse(on: $0, in: items),
+        relevance: SmartStack.relevance($0, moment: moment))
     }
     completion(Timeline(entries: entries, policy: .atEnd))
   }
@@ -664,6 +732,7 @@ private func coverName(_ chapter: Int) -> String {
 private struct ListenEntry: TimelineEntry {
   let date: Date
   let state: ListenState
+  var relevance: TimelineEntryRelevance? = nil
 }
 
 private let listenFallback = ListenState(
@@ -681,9 +750,20 @@ private struct ListenProvider: TimelineProvider {
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<ListenEntry>) -> Void) {
     // The app reloads this widget whenever the place or language changes.
+    // With a usual listening time, entries also start and end each day's
+    // Smart Stack window (PRD_v17); without one it never asks to rise.
+    let now = Date()
+    let state = readListen() ?? listenFallback
+    guard let moment = SmartStack.listenMoment else {
+      completion(Timeline(entries: [ListenEntry(date: now, state: state)], policy: .never))
+      return
+    }
+    let dates = [now] + SmartStack.boundaries(moment: moment, from: now, days: 7)
     completion(Timeline(
-      entries: [ListenEntry(date: Date(), state: readListen() ?? listenFallback)],
-      policy: .never))
+      entries: dates.sorted().map {
+        ListenEntry(date: $0, state: state, relevance: SmartStack.relevance($0, moment: moment))
+      },
+      policy: .atEnd))
   }
 }
 

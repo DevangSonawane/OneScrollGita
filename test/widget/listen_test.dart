@@ -228,6 +228,39 @@ void main() {
     expect(await widgetToggle(), isFalse);
   });
 
+  testWidgets('Smart Stack: listening times make a usual time (PRD_v17)', (
+    tester,
+  ) async {
+    final widgets = FakeHomeWidgetRepository();
+    await pumpApp(
+      tester,
+      homeWidgets: widgets,
+      now: DateTime(2026, 12, 1, 19, 15),
+    );
+    // No history yet, reminders off: 07:00, and no listening time.
+    expect(widgets.smartStack.last, (read: 7 * 60, listen: null));
+  });
+
+  testWidgets('Smart Stack: three chapter starts give a listening time', (
+    tester,
+  ) async {
+    final widgets = FakeHomeWidgetRepository();
+    final app = await pumpApp(
+      tester,
+      homeWidgets: widgets,
+      now: DateTime(2026, 12, 1, 19, 15),
+    );
+    final audio = app.container.read(audioControllerProvider.notifier);
+    for (var i = 0; i < 3; i++) {
+      await audio.playChapter(2, verseId: 'bg-02-047');
+      await settle(tester);
+      await audio.stop();
+      await settle(tester);
+    }
+    expect(widgets.starts, [1155, 1155, 1155]);
+    expect(widgets.smartStack.last.listen, 19 * 60 + 15);
+  });
+
   testWidgets('play a chapter: Sanskrit, then translation, then next verse', (
     tester,
   ) async {

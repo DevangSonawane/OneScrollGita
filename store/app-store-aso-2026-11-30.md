@@ -130,3 +130,48 @@ Special Event, deep link gitaapp://open/verse?id=bg-02-001, no purchase
 needed, runs 19 Dec 00:00 to 21 Dec 23:30 IST, shows from 5 Dec 00:00.
 Images: store/events/gita-jayanti-2026/ (chapter 2 art; card 1920×1080,
 detail 1080×1920). Owner reviews, then Add for Review before 5 Dec.
+
+## Rank check 2026-12-01 (India store, apps.apple.com web search)
+1.1.2 went live 2026-11-30 23:19 UTC with the new subtitle and keywords
+(about 1 day live, 2 ratings). The web search shows only the top 12
+results, so "below 12" means not on that list. iPhone search can order a
+little differently.
+| Search term | 2026-11-30 | 2026-12-01 |
+| --- | --- | --- |
+| gita | not in top ~190 | 7 |
+| bhagavad gita as it is | not in top ~190 | 6 |
+| bhagavad gita | not in top ~190 | 12 |
+| geeta | not in top ~190 | 11 |
+| krishna | not in top ~190 | 11 |
+| bhagavad gita hindi | 91 | 11 |
+| shloka | 101 | 10 |
+| sanskrit shloka | not checked | 5 |
+| gita audio | not checked | 10 |
+| bhagwat geeta | not checked | 11 |
+| one scroll gita | not checked | 1 |
+| prabhupada | 29 | below 12 |
+| shrimad bhagavad gita | not checked | below 12 |
+| gita in hindi | not checked | below 12 |
+Too early to judge (new apps often get a short boost after launch).
+Re-check the same terms in mid-December.
+
+## Play Store rank check 2026-12-01 (India, play.google.com web search)
+Package com.onescrollgita.app, rating 5.0. The web search lists 18–50 apps
+per term (one flat list); "not listed" means below that list.
+| Search term | Rank | Apps listed |
+| --- | --- | --- |
+| one scroll gita | 1 | 50 |
+| gita | 21 | 29 |
+| bhagavad gita | 25 | 30 |
+| bhagwat geeta | 49 | 50 |
+| geeta | not listed | 30 |
+| krishna | not listed | 30 |
+| bhagavad gita as it is | not listed | 18 |
+| bhagavad gita hindi | not listed | 50 |
+| gita in hindi | not listed | 50 |
+| shrimad bhagavad gita | not listed | 30 |
+| prabhupada | not listed | 30 |
+| shloka | not listed | 29 |
+| sanskrit shloka | not listed | 30 |
+| gita audio | not listed | 29 |
+No earlier Play rank check to compare with; this is the baseline.
