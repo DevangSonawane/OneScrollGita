@@ -18,6 +18,7 @@ import 'application/ui_providers.dart';
 import 'core/config/app_links.dart';
 import 'core/config/audio_config.dart';
 import 'core/config/auth_config.dart';
+import 'core/design/glass.dart' show fullGlassSupported;
 import 'data/auth/auth_gateway.dart';
 import 'data/settings/settings_repository.dart';
 import 'data/notifications/notification_service.dart';
@@ -68,7 +69,7 @@ Future<void> main() async {
   );
 
   // Not awaited: the first readable verse must not wait for these.
-  LiquidGlass.precache().ignore();
+  if (fullGlassSupported) LiquidGlass.precache().ignore();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     container.read(libraryControllerProvider.notifier).purgeOrphans().ignore();
     _openSharedVerseAfterInstall(container, prefs).ignore();

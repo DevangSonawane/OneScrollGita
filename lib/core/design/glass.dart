@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -12,8 +13,13 @@ import 'typography.dart';
 
 export '../../application/ui_providers.dart' show GlassMode;
 
-/// Full glass needs shader filters (Impeller). Otherwise use frosted glass.
-bool get _shadersSupported => ui.ImageFilter.isShaderFilterSupported;
+/// Full glass needs shader filters (Impeller) and Flutter GPU, which is still
+/// in preview. On Android it crashed inside the Vulkan driver (Play review of
+/// 1.2.1 rejected for app stability, 2026-12-01), so Android always uses
+/// frosted glass and Flutter GPU stays off there.
+bool get fullGlassSupported =>
+    defaultTargetPlatform != TargetPlatform.android &&
+    ui.ImageFilter.isShaderFilterSupported;
 
 /// Picks full, frosted or solid glass for the current context.
 GlassMode resolveGlassMode(BuildContext context, WidgetRef ref) {
@@ -23,7 +29,7 @@ GlassMode resolveGlassMode(BuildContext context, WidgetRef ref) {
     settingsProvider.select((s) => s.simplifiedGlass),
   );
   if (simplified || MediaQuery.highContrastOf(context)) return GlassMode.solid;
-  if (ref.watch(glassFrameGuardProvider) || !_shadersSupported) {
+  if (ref.watch(glassFrameGuardProvider) || !fullGlassSupported) {
     return GlassMode.frosted;
   }
   return GlassMode.full;

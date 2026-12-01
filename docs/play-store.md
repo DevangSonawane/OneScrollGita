@@ -104,3 +104,11 @@ referrer:
 - Owner uploaded the bundle. Release notes (en-GB, hi-IN; reviewed: false) added, 100% rollout, sent for
   review 2026-11-29 14:2x IST. This restarted the 28 Nov store-listing review (owner chose to restart);
   listing and release are now reviewed together. Managed publishing is off, so it goes live on approval.
+- 2026-12-01: 1.2.1 (13) rejected, "Families Policy Requirements: App stability" (crashed in review, no
+  stack trace or pre-launch report). Only crash evidence: vitals native crashes in vulkan.adreno.so
+  (vkDestroyFramebuffer) from libflutter, i.e. the Flutter GPU (preview) glass path. Fix in 1.2.2 (14):
+  Flutter GPU meta-data removed from the Android manifest; Android always uses frosted glass and skips
+  LiquidGlass.precache (lib/core/design/glass.dart `fullGlassSupported`). iOS unchanged.
+  Bundle: `flutter build appbundle --release --build-name=1.2.2 --build-number=14 --dart-define-from-file=auth.env.json`.
+  Owner uploaded the bundle; release notes copied from 1.2.1 (never shipped), 100% rollout. Sent for review
+  2026-12-01 ~12:10 IST together with the 28 Nov store-listing changes (17 changes in all).
