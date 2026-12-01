@@ -112,3 +112,17 @@ referrer:
   Bundle: `flutter build appbundle --release --build-name=1.2.2 --build-number=14 --dart-define-from-file=auth.env.json`.
   Owner uploaded the bundle; release notes copied from 1.2.1 (never shipped), 100% rollout. Sent for review
   2026-12-01 ~12:10 IST together with the 28 Nov store-listing changes (17 changes in all).
+- 2026-12-01 (evening): 1.2.2 (14) also rejected, "Families Policy Requirements: App stability" (no stack trace, no
+  pre-launch report). Two release-only problems found on a OnePlus (Adreno, Android 16):
+  1. Impeller still ran on Vulkan (vitals: 1.1.0 SIGSEGV in vulkan.adreno.so vkDestroyFramebuffer, without Flutter GPU).
+     `ImpellerBackend=opengles` is ignored in release builds (engine flutter_main.cc, debug/profile only), so the
+     manifest now sets `io.flutter.embedding.android.EnableImpeller=false` (Skia on OpenGL ES). Flutter logs an
+     "Impeller opt-out deprecated" warning; revisit when upgrading Flutter.
+  2. Resource shrinking removed audio_service's notification icons (looked up by name), so on Android 13+ every
+     playback update threw "You must specify an icon resource id to build a CustomAction": no media notification,
+     no foreground service, background audio muted. `res/raw/keep.xml` now keeps `@drawable/audio_service_*`.
+  Verified on device: Skia renderer, media notification and foreground service while playing in the background,
+  no crashes across tabs, background/foreground and screen off/on.
+  Bundle: `flutter build appbundle --release --build-name=1.2.3 --build-number=15 --dart-define-from-file=auth.env.json`.
+  Owner uploaded the bundle; release notes copied from 14 (1.2.2), 100% rollout. Sent for review 2026-12-01 ~22:40 IST
+  with the 28 Nov store-listing changes (17 changes in all). Managed publishing is off, so it goes live on approval.

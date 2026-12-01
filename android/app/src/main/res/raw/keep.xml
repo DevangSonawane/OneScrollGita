@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Keeps the notification icon in release (resource shrinking). -->
+<!-- Keeps resources looked up by name at runtime from resource shrinking.
+     audio_service finds its notification icons with getIdentifier; without them
+     every playback update throws on Android 13+ ("You must specify an icon
+     resource id to build a CustomAction"), so the media notification and
+     foreground service never start in release builds. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_notification" />
+    tools:keep="@drawable/ic_notification,@drawable/audio_service_*" />

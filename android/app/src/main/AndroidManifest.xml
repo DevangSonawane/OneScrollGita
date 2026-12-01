@@ -146,6 +146,13 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Impeller off on Android (Skia on OpenGL ES): Android vitals showed
+             SIGSEGV in vulkan.adreno.so (vkDestroyFramebuffer) from Impeller's
+             Vulkan backend, and Play rejected 1.2.1 and 1.2.2 for app stability
+             (2026-12-01). ImpellerBackend=opengles is ignored in release builds. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
         <!-- just_audio_background: media notification and lock-screen controls. -->
         <service android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"
