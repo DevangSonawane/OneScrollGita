@@ -155,6 +155,43 @@ little differently.
 Too early to judge (new apps often get a short boost after launch).
 Re-check the same terms in mid-December.
 
+## Rank check 2026-12-03 (India store, apps.apple.com web search)
+Same method as 2026-12-01 (web search shows the top 12 only). Store page
+shows 1 rating (5.0) on the India storefront, Language "EN" only.
+| Search term | 2026-12-01 | 2026-12-03 |
+| --- | --- | --- |
+| one scroll gita | 1 | 1 |
+| gita | 7 | below 12 |
+| bhagavad gita as it is | 6 | 9 |
+| bhagavad gita | 12 | 12 |
+| geeta | 11 | below 12 |
+| krishna | 11 | below 12 |
+| bhagavad gita hindi | 11 | below 12 |
+| shloka | 10 | below 12 |
+| sanskrit shloka | 5 | below 12 |
+| gita audio | 10 | below 12 |
+| bhagwat geeta | 11 | below 12 |
+| prabhupada | below 12 | below 12 |
+| shrimad bhagavad gita | below 12 | below 12 |
+| gita in hindi | below 12 | below 12 |
+| gita as it is | not checked | 3 (of 5) |
+| bhagavad gita audio | not checked | 10 |
+| yatharth geeta | not checked | 5 (of 5) |
+| daily gita | not checked | below 12 |
+The new-app boost from 1.1.2 is fading, as expected. Ratings and installs
+per search now decide the order.
+
+### Gita Jayanti event submitted (2026-12-03)
+Owner asked in chat to submit it. Added for Review and submitted on
+2026-12-03 (status Waiting for Review, up to 48 h). Event ID 6840882038.
+Shows from 5 Dec, runs 19–21 Dec IST.
+
+### Why the store page shows only "EN"
+1.1.3 is live, and Info.plist lists en and hi, but the app bundle only has
+Base.lproj. Apple builds the store's language list from the .lproj folders
+in the bundle, so Hindi does not show. Fix: add en.lproj and hi.lproj
+(InfoPlist.strings) to the Runner target in the next build.
+
 ## Play Store rank check 2026-12-01 (India, play.google.com web search)
 Package com.onescrollgita.app, rating 5.0. The web search lists 18–50 apps
 per term (one flat list); "not listed" means below that list.

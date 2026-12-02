@@ -1,0 +1,2 @@
+/* Marks this language for the App Store language list. Same name as Info.plist. */
+"CFBundleDisplayName" = "One Scroll Gita";

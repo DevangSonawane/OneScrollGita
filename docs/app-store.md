@@ -187,3 +187,22 @@ Apple does not accept the 1080 x 1920 Play screenshots. Required:
   `v/index.html` (App Clip banner tag) is NOT uploaded yet: upload it after 1.1.3 is live (web_link/UPLOAD.md).
 - Gita Jayanti event: its card image was submitted alone (Asset Library) on 2026-12-01 15:38 and is in review;
   the event itself can be submitted only after that image is approved.
+
+## 1.1.4 (18), 2026-12-03: Hindi language, new keywords
+
+- Adds `ios/Runner/en.lproj` and `hi.lproj` (InfoPlist.strings) so the store lists English and Hindi.
+- Built with `flutter build ipa --release --build-name=1.1.4 --build-number=18 --dart-define-from-file=auth.env.json`,
+  uploaded with `xcodebuild -exportArchive` (method app-store-connect, destination upload) at 03:59 IST.
+- New English keywords and What's New (English and Hindi), see store/ios-free-growth-2026-12-03.md.
+- App Clip card had to be filled again on this version (same image, "Read this Bhagavad Gita verse." /
+  "यह भगवद गीता श्लोक पढ़ें।", action Open).
+- Release: automatically after approval. Submitted for review 2026-12-03 04:14 IST ("Waiting for Review").
+- Domain status: "1 invalid domain" (Bad JSON Content). https://onescrollgita.asynk.in/.well-known/apple-app-site-association
+  returns the website's index.html (site redeployed 2026-12-01 21:12 UTC without `.well-known`). Re-upload
+  `web_link/.well-known/apple-app-site-association` to Hostinger; App Clip and shared-link opening need it.
+- 2026-12-03 ~04:30 IST: recreated `public_html/onescrollgita/.well-known/` on Hostinger (File Manager edits are
+  staged; press Deploy): apple-app-site-association (served as application/json, valid JSON),
+  assetlinks.json, .htaccess. Owner uploaded `v/index.html`, `v/og.jpg`, `v/icon.png` the same day; `/v/2.47`
+  and both images load.
+  Likely cause: a site deploy that replaced the folder. Re-check these after every website deploy.
+
