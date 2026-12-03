@@ -180,8 +180,13 @@ abstract final class TitleSizes {
   /// Notebook PDF cover.
   static const cover = 30.0;
 
-  /// Large section heading (Profile "Your library").
+  /// Large section heading.
   static const section = 25.0;
+
+  /// The heading at the top of Home, Listen and Profile (owner, 2026-12-03:
+  /// one size and place on all three).
+  static const tab = 28.0;
+  static const tabSubtitle = 15.0;
 
   /// Streak number on the Profile card.
   static const stat = 36.0;

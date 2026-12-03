@@ -18,6 +18,9 @@ import 'package:versescroll/features/listen/listen_library_screen.dart';
 import 'package:versescroll/features/listen/listen_widgets.dart';
 
 import '../fakes/fake_home_widget_repository.dart';
+
+import 'package:versescroll/features/premium/paywall_screen.dart';
+
 import '../helpers.dart';
 
 Future<void> openListen(WidgetTester tester) async {
@@ -152,7 +155,9 @@ void main() {
     // Peace has no chapter 1 shloka: Play opens the paywall.
     await tester.tap(find.bySemanticsLabel('Unlock with Shravan'));
     await settle(tester);
-    expect(find.text('The audio library is part of Shravan'), findsOneWidget);
+    expect(find.byType(PaywallScreen), findsOneWidget);
+    // Owner, 2026-12-03: no reason pill on the paywall.
+    expect(find.text('The audio library is part of Shravan'), findsNothing);
     expect(audioOf(app).active, isFalse);
   });
 
@@ -633,7 +638,9 @@ void main() {
     // No download buttons on the Listen page (owner, 2026-11-27).
     expect(find.bySemanticsLabel(RegExp('^Download')), findsNothing);
     await tapVisible(tester, tileOf(2));
-    expect(find.text('The audio library is part of Shravan'), findsOneWidget);
+    expect(find.byType(PaywallScreen), findsOneWidget);
+    // Owner, 2026-12-03: no reason pill on the paywall.
+    expect(find.text('The audio library is part of Shravan'), findsNothing);
     expect(audioOf(app).active, isFalse);
 
     // With Shravan the same tap plays.
@@ -673,7 +680,9 @@ void main() {
           .map((t) => t.transform.storage[1].abs());
       expect(turns.any((v) => v > 0.01), reduced ? isFalse : isTrue);
       await settle(tester);
-      expect(find.text('The audio library is part of Shravan'), findsOneWidget);
+      expect(find.byType(PaywallScreen), findsOneWidget);
+      // Owner, 2026-12-03: no reason pill on the paywall.
+      expect(find.text('The audio library is part of Shravan'), findsNothing);
     });
   }
 }

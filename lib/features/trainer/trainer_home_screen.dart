@@ -8,6 +8,7 @@ import '../../application/premium_providers.dart';
 import '../../application/scripture_providers.dart';
 import '../../application/study_providers.dart';
 import '../../core/design/components.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../../domain/local_date.dart';
@@ -53,10 +54,7 @@ class TrainerHomeScreen extends ConsumerWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Shloka trainer'),
-        leading: LucideBackButton(onPressed: () => context.pop()),
-      ),
+      appBar: GlassAppBar(title: 'Shloka trainer', onBack: () => context.pop()),
       body: SafeArea(
         top: false,
         child: ContentWidth(

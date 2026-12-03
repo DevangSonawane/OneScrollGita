@@ -129,7 +129,7 @@ class WordMeaningsSection extends ConsumerWidget {
                   key: ValueKey('meanings-${entry.id}-$lang'),
                   padding: const EdgeInsets.only(top: Space.s8),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (meanings.isEnglishFallback)
                         Padding(
@@ -140,28 +140,43 @@ class WordMeaningsSection extends ConsumerWidget {
                             style: ui.body(size: 13, color: c.textTertiary),
                           ),
                         ),
-                      for (final m in meanings.pairs)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: Space.s4),
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: m.word,
-                                  style: styles.wordMeaningWord(
-                                    devanagari: _devanagariChar.hasMatch(
+                      // Each word with its meaning in brackets under it,
+                      // flowing like the verse (owner, 2026-12-03). The text
+                      // is the source's, exactly as imported.
+                      LayoutBuilder(
+                        builder: (context, box) => Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: Space.s16,
+                          runSpacing: Space.s12,
+                          children: [
+                            for (final m in meanings.pairs)
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: box.maxWidth,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
                                       m.word,
+                                      textAlign: TextAlign.center,
+                                      style: styles.wordMeaningWord(
+                                        devanagari: _devanagariChar.hasMatch(
+                                          m.word,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    Text(
+                                      '(${m.meaning})',
+                                      textAlign: TextAlign.center,
+                                      style: styles.wordMeaningText(lang),
+                                    ),
+                                  ],
                                 ),
-                                TextSpan(
-                                  text: ' — ${m.meaning}',
-                                  style: styles.wordMeaningText(lang),
-                                ),
-                              ],
-                            ),
-                          ),
+                              ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
                 ),

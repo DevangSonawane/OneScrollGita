@@ -215,7 +215,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen>
                     : _OfferView(
                         key: const ValueKey('offer'),
                         entrance: _entrance,
-                        reason: widget.reasonText ?? widget.reason?.reason,
                       ),
               ),
             ),
@@ -355,10 +354,9 @@ class _Reveal extends StatelessWidget {
 // The offer.
 
 class _OfferView extends ConsumerWidget {
-  const _OfferView({super.key, required this.entrance, this.reason});
+  const _OfferView({super.key, required this.entrance});
 
   final Animation<double> entrance;
-  final String? reason;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -404,14 +402,6 @@ class _OfferView extends ConsumerWidget {
                 start: 0.06,
                 child: _Hero(premium: p, colors: c, short: short),
               ),
-              if (reason != null) ...[
-                const SizedBox(height: Space.s8),
-                _Reveal(
-                  animation: entrance,
-                  start: 0.1,
-                  child: Center(child: _ReasonChip(text: reason!)),
-                ),
-              ],
               SizedBox(height: short ? Space.s4 : Space.s12),
               _Reveal(
                 animation: entrance,
@@ -454,12 +444,6 @@ class _OfferView extends ConsumerWidget {
                   )
               else
                 ...benefitRows,
-              const SizedBox(height: Space.s4),
-              _Reveal(
-                animation: entrance,
-                start: 0.24 + benefits.length * stagger,
-                child: const _AlwaysFree(),
-              ),
               SizedBox(height: short ? Space.s8 : Space.s16),
               _Reveal(
                 animation: entrance,
@@ -539,47 +523,6 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _ReasonChip extends StatelessWidget {
-  const _ReasonChip({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s12,
-        vertical: Space.s8,
-      ),
-      decoration: BoxDecoration(
-        color: c.accentSoft,
-        borderRadius: BorderRadius.circular(Radii.pill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            LucideIcons.lock,
-            size: IconSizes.small - 4,
-            color: c.accentText,
-          ),
-          const SizedBox(width: Space.s8),
-          Flexible(
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: UiStyles(c).label(size: 14, color: c.accentText),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One line per benefit on the paywall (PRD_v6 section 3). The longer
-/// description stays available to screen readers.
 class _BenefitRow extends StatelessWidget {
   const _BenefitRow({
     required this.icon,
@@ -620,42 +563,6 @@ class _BenefitRow extends StatelessWidget {
             Expanded(child: Text(title, style: ui.label(size: 15))),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AlwaysFree extends StatelessWidget {
-  const _AlwaysFree();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s12,
-        vertical: Space.s8,
-      ),
-      decoration: BoxDecoration(
-        color: c.surfaceSoft,
-        borderRadius: BorderRadius.circular(Radii.input),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            LucideIcons.heart_handshake,
-            size: IconSizes.small - 2,
-            color: c.textSecondary,
-          ),
-          const SizedBox(width: Space.s12),
-          Expanded(
-            child: Text(
-              'Every verse, translation, purport and word meaning stays free '
-              'for everyone.',
-              style: UiStyles(c).body(size: 12.5),
-            ),
-          ),
-        ],
       ),
     );
   }

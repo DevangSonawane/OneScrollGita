@@ -9,6 +9,7 @@ import '../../application/scripture_providers.dart';
 import '../../application/study_providers.dart';
 import '../../core/design/components.dart';
 import '../../core/design/glass_nav_bar.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../../domain/models/study_items.dart';
@@ -28,9 +29,9 @@ class HighlightsScreen extends ConsumerWidget {
     final items = ref.watch(highlightsProvider);
     final list = items.value ?? const <VerseHighlight>[];
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Highlights'),
-        leading: LucideBackButton(onPressed: () => context.go('/profile')),
+      appBar: GlassAppBar(
+        title: 'Highlights',
+        onBack: () => context.go('/profile'),
       ),
       body: !items.hasValue
           ? const SizedBox.expand()
@@ -107,9 +108,9 @@ class NotesScreen extends ConsumerWidget {
     final list = items.value ?? const <VerseNote>[];
     final premium = ref.watch(isPremiumProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My notes'),
-        leading: LucideBackButton(onPressed: () => context.go('/profile')),
+      appBar: GlassAppBar(
+        title: 'My notes',
+        onBack: () => context.go('/profile'),
       ),
       body: !items.hasValue
           ? const SizedBox.expand()

@@ -9,6 +9,7 @@ import '../../application/core_providers.dart';
 import '../../application/premium_providers.dart';
 import '../../application/search_providers.dart';
 import '../../core/config/audio_config.dart';
+import '../../core/design/components.dart';
 import '../../core/design/glass.dart';
 import '../../core/design/motion.dart';
 import '../../core/design/tokens.dart';
@@ -25,33 +26,11 @@ class HomeGreeting extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = AppColors.of(context);
-    final ui = UiStyles(c);
     final name = ref.watch(currentUserProvider)?.name?.trim() ?? '';
     final first = name.isEmpty ? null : name.split(RegExp(r'\s+')).first;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Space.readingSide,
-        Space.s24,
-        Space.readingSide,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              first == null ? 'Hi there' : 'Hi, $first',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ui.title.copyWith(fontSize: HomeMetrics.greeting),
-            ),
-          ),
-          const SizedBox(height: Space.s4),
-          Text('How are you?', style: ui.body(size: 16)),
-        ],
-      ),
+    return TabHeading(
+      title: first == null ? 'Hi there' : 'Hi, $first',
+      subtitle: 'How are you?',
     );
   }
 }

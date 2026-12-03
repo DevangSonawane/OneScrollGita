@@ -11,6 +11,26 @@ import '../../core/design/tokens.dart';
 
 enum SaveKind { favourite, bookmark }
 
+/// Saves or unsaves [verseId] (optimistic), with a light tap and a message
+/// when storage fails. Shared by [SaveToggleButton] and the native bar.
+Future<void> toggleSaved(
+  BuildContext context,
+  WidgetRef ref,
+  String verseId,
+  SaveKind kind,
+) async {
+  unawaited(HapticFeedback.lightImpact());
+  final library = ref.read(libraryControllerProvider.notifier);
+  final ok = kind == SaveKind.favourite
+      ? await library.toggleFavourite(verseId)
+      : await library.toggleBookmark(verseId);
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Could not save. Please try again.')),
+    );
+  }
+}
+
 /// Favourite or bookmark toggle. Optimistic, with a 1.0 → 1.15 → 1.0 pulse.
 class SaveToggleButton extends ConsumerStatefulWidget {
   const SaveToggleButton({
@@ -49,17 +69,8 @@ class _SaveToggleButtonState extends ConsumerState<SaveToggleButton>
 
   Future<void> _toggle() async {
     widget.onToggled?.call();
-    unawaited(HapticFeedback.lightImpact());
     if (!Motion.of(context).reduced) unawaited(_pulse.forward(from: 0));
-    final library = ref.read(libraryControllerProvider.notifier);
-    final ok = widget.kind == SaveKind.favourite
-        ? await library.toggleFavourite(widget.verseId)
-        : await library.toggleBookmark(widget.verseId);
-    if (!ok && mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('Could not save. Please try again.')),
-      );
-    }
+    await toggleSaved(context, ref, widget.verseId, widget.kind);
   }
 
   @override

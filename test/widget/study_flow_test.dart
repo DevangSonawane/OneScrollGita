@@ -138,7 +138,9 @@ void main() {
       await openMore(tester);
       await tapVisible(tester, find.bySemanticsLabel('Add a note'));
       expect(find.byType(PaywallScreen), findsOneWidget);
-      expect(find.text('Unlimited notes are part of Sadhak'), findsOneWidget);
+      expect(find.byType(PaywallScreen), findsOneWidget);
+      // Owner, 2026-12-03: no reason pill on the paywall.
+      expect(find.text('Unlimited notes are part of Sadhak'), findsNothing);
 
       // An existing note is never locked.
       await go(app, tester, '/note/bg-02-001');

@@ -141,29 +141,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               controller: _scroll,
               padding: EdgeInsets.only(bottom: navBarInset(context)),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.readingSide,
-                    Space.s16,
-                    Space.readingSide,
-                    0,
-                  ),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      'Your library',
-                      style: ui.title.copyWith(fontSize: TitleSizes.section),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.readingSide,
-                  ),
-                  child: Text(
-                    'Saved on this device only',
-                    style: ui.body(size: 14),
-                  ),
+                const TabHeading(
+                  title: 'Your library',
+                  subtitle: 'Saved on this device only',
                 ),
                 const SizedBox(height: Space.s12),
                 const StreakCard(),

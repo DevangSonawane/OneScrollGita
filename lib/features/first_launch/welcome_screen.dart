@@ -349,8 +349,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   // 4. Sadhak: the shloka trainer.
   Widget _sadhakStep(UiStyles ui) => _page([
-    const PlanBadge('SADHAK'),
-    const SizedBox(height: Space.s12),
     _heading(ui, 'Learn shlokas by heart'),
     const SizedBox(height: Space.s8),
     _sentence(
@@ -366,8 +364,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   // 5. Shravan: listen to 1.1.
   Widget _shravanStep(UiStyles ui) => _page(
     [
-      const PlanBadge('SHRAVAN'),
-      const SizedBox(height: Space.s12),
       _heading(ui, 'Listen to every shloka'),
       const SizedBox(height: Space.s8),
       _sentence(

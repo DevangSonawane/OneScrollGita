@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:versescroll/application/core_providers.dart';
+import 'package:versescroll/application/scripture_providers.dart';
 import 'package:versescroll/application/ui_providers.dart';
 import 'package:versescroll/core/design/components.dart';
 import 'package:versescroll/data/settings/settings_repository.dart';
@@ -65,7 +66,13 @@ void main() {
     // Owner, 2026-11-23: no date on Home.
     expect(find.text('Wednesday, 28 October'), findsNothing);
     expect(find.text("TODAY'S VERSE"), findsOneWidget);
-    expect(tester.widget<Text>(_chip).data, isNotNull);
+    // Owner, 2026-12-03: no reference chip and no buttons but favourite
+    // and bookmark; the whole card opens the verse.
+    expect(_chip, findsNothing);
+    expect(find.text('Read in Gita'), findsNothing);
+    expect(find.text('Purport'), findsNothing);
+    expect(find.bySemanticsLabel('Add to favourites'), findsOneWidget);
+    expect(find.bySemanticsLabel('Add bookmark'), findsOneWidget);
   });
 
   testWidgets('favourite on Home updates the Profile count', (tester) async {
@@ -79,15 +86,14 @@ void main() {
     expect(find.descendant(of: row, matching: find.text('1')), findsOneWidget);
   });
 
-  testWidgets('Read in Gita opens the reader at the daily verse', (
+  testWidgets('tapping today\'s verse opens the reader at that verse', (
     tester,
   ) async {
     final app = await pumpApp(tester, now: DateTime(2026, 10, 28));
-    final chip = tester.widget<Text>(_chip).data!;
-    final label = chip.replaceFirst('Bhagavad-gītā ', '');
-    await tapVisible(tester, find.text('Read in Gita'));
+    final daily = await app.container.read(dailyEntryProvider.future);
+    await tapVisible(tester, find.text("TODAY'S VERSE"));
     final reader = tester.state<ReaderScreenState>(find.byType(ReaderScreen));
-    expect(reader.current!.label, label);
+    expect(reader.current!.id, daily.id);
     // Position is saved (debounced).
     await tester.pump(const Duration(seconds: 1));
     expect(

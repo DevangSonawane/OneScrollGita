@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:versescroll/application/ui_providers.dart';
 import 'package:versescroll/core/design/reading_views.dart';
 import 'package:versescroll/data/settings/settings_repository.dart';
+import 'package:versescroll/features/gita/reader_screen.dart';
 
 import '../helpers.dart';
 
@@ -73,6 +74,53 @@ void main() {
     expect(tester.takeException(), isNull);
     final row = tester.getSize(find.text('Word meanings').first);
     expect(row.width, lessThanOrEqualTo(360));
+  });
+
+  testWidgets('closing a long list never leaves the reader between verses', (
+    tester,
+  ) async {
+    final app = await pumpApp(
+      tester,
+      size: const Size(360, 740),
+      textScale: 2.0,
+    );
+    await tapTab(tester, 'Gita');
+    await openMeanings(tester);
+
+    final pages = find.byWidgetPredicate(
+      (w) => w.runtimeType.toString() == '_EntryPage',
+    );
+    final view = find.descendant(
+      of: find.byKey(const ValueKey('reader-scroll')),
+      matching: find.byType(CustomScrollView),
+    );
+    final scroll = tester.state<ScrollableState>(
+      find.descendant(of: view, matching: find.byType(Scrollable)),
+    );
+    final reader = tester.state<ReaderScreenState>(find.byType(ReaderScreen));
+    final reading = reader.current!.id;
+    // Rest at the end of the first verse, its list open.
+    final viewport = tester.getRect(view);
+    final first = tester.getRect(pages.first);
+    scroll.position.jumpTo(
+      scroll.position.pixels + first.bottom - viewport.bottom,
+    );
+    await settle(tester);
+
+    app.container.read(wordMeaningsOpenProvider.notifier).toggle();
+    await tester.pump(); // the frame right after the tap starts the close
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+
+    // Still on the same verse, its end at the bottom of the screen.
+    final mine = find.byWidgetPredicate(
+      (w) =>
+          w.runtimeType.toString() == '_EntryPage' &&
+          // ignore: avoid_dynamic_calls
+          (w as dynamic).entry.id == reading,
+    );
+    expect(mine, findsOneWidget);
+    expect(tester.getRect(mine).bottom, closeTo(viewport.bottom, 1));
   });
 
   testWidgets('toggle is at least 48 dp and labelled', (tester) async {

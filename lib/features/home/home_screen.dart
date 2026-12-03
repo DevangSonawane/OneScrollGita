@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../application/scripture_providers.dart';
 import '../../application/streak_providers.dart';
@@ -111,8 +110,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 /// Today's verse as a card (PRD_v7 section 2): the shloka and the
-/// translation, then Read in Gita, Purport, favourite and bookmark. The full
-/// verse with transliteration is one tap away in the reader.
+/// translation, with favourite and bookmark on the left. Tapping the
+/// card opens the verse in its chapter (owner, 2026-12-03).
 class _DailyVerse extends ConsumerWidget {
   const _DailyVerse({super.key, required this.entry});
 
@@ -120,7 +119,6 @@ class _DailyVerse extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = AppColors.of(context);
     // Any action on today's verse counts it at once.
     void qualify() => ref.read(readTrackerProvider.notifier).qualify(entry.id);
     final blocks = <Widget>[
@@ -138,74 +136,31 @@ class _DailyVerse extends ConsumerWidget {
           0,
         ),
         child: _HomeCard(
+          semanticLabel: 'Open today\'s verse, ${entry.label}, in the Gita',
+          onTap: () {
+            qualify();
+            openInReader(context, entry.id);
+          },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: Space.s8,
-                runSpacing: Space.s8,
-                children: [
-                  const SectionHeader(
-                    "TODAY'S VERSE",
-                    padding: EdgeInsets.zero,
-                  ),
-                  ReferenceChip(label: 'Bhagavad-gītā ${entry.label}'),
-                ],
-              ),
-              const SizedBox(height: Space.s16),
+              const SectionHeader("TODAY'S VERSE", padding: EdgeInsets.zero),
+              const SizedBox(height: Space.s12),
               for (var i = 0; i < blocks.length; i++) ...[
                 _Entrance(index: i, child: blocks[i]),
-                const SizedBox(height: Space.s16),
+                const SizedBox(height: Space.s12),
               ],
-              // Wraps onto two lines at large text sizes.
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SaveToggleButton(
-                        verseId: entry.id,
-                        kind: SaveKind.favourite,
-                        onToggled: qualify,
-                      ),
-                      SaveToggleButton(
-                        verseId: entry.id,
-                        kind: SaveKind.bookmark,
-                        onToggled: qualify,
-                      ),
-                    ],
+                  SaveToggleButton(
+                    verseId: entry.id,
+                    kind: SaveKind.favourite,
+                    onToggled: qualify,
                   ),
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (entry.hasPurport)
-                        TextButton(
-                          onPressed: () {
-                            qualify();
-                            openPurport(context, entry.id);
-                          },
-                          style: compactButtonStyle(context, filled: false),
-                          child: const Text('Purport'),
-                        ),
-                      TextButton.icon(
-                        onPressed: () {
-                          qualify();
-                          openInReader(context, entry.id);
-                        },
-                        style: compactButtonStyle(context, filled: false),
-                        iconAlignment: IconAlignment.end,
-                        icon: Icon(
-                          LucideIcons.chevron_right,
-                          size: IconSizes.small - 4,
-                          color: c.accentText,
-                        ),
-                        label: const Text('Read in Gita'),
-                      ),
-                    ],
+                  SaveToggleButton(
+                    verseId: entry.id,
+                    kind: SaveKind.bookmark,
+                    onToggled: qualify,
                   ),
                 ],
               ),
@@ -219,9 +174,15 @@ class _DailyVerse extends ConsumerWidget {
 
 /// The calm card surface Home uses (never glass: reading text sits here).
 class _HomeCard extends StatelessWidget {
-  const _HomeCard({required this.child});
+  const _HomeCard({
+    required this.child,
+    required this.onTap,
+    required this.semanticLabel,
+  });
 
   final Widget child;
+  final VoidCallback onTap;
+  final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -229,11 +190,26 @@ class _HomeCard extends StatelessWidget {
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.card),
+        borderRadius: BorderRadius.circular(Radii.dailyCard),
         side: BorderSide(color: c.hairline),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Padding(padding: const EdgeInsets.all(Space.s16), child: child),
+      child: Semantics(
+        button: true,
+        label: semanticLabel,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.s16,
+              Space.s16,
+              Space.s16,
+              Space.s4,
+            ),
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 }

@@ -11,6 +11,7 @@ import '../../application/search_providers.dart';
 import '../../application/streak_providers.dart';
 import '../../core/config/helpline.dart';
 import '../../core/design/components.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../../data/search/search_index.dart';
@@ -99,11 +100,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             padding: const EdgeInsets.symmetric(horizontal: Space.s12),
             child: Row(
               children: [
-                IconButton(
-                  tooltip: 'Back',
-                  icon: const Icon(LucideIcons.chevron_left, size: 22),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
+                if (useNativeGlass(context, ref))
+                  // Apple's iOS 26 glass button: the system back chevron in
+                  // its Liquid Glass circle, as in the navigation bars.
+                  NativeGlassButton(
+                    semanticLabel: 'Back',
+                    symbol: 'chevron.backward',
+                    width: Touch.minTarget,
+                    foreground: c.textPrimary,
+                    onTap: () => Navigator.of(context).maybePop(),
+                  )
+                else
+                  IconButton(
+                    tooltip: 'Back',
+                    icon: const Icon(LucideIcons.chevron_left, size: 22),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
                 const SizedBox(width: Space.s4),
                 Expanded(
                   child: TextField(

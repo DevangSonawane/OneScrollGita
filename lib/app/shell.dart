@@ -123,6 +123,9 @@ class AppShell extends ConsumerWidget {
         ],
         currentIndex: shown,
         onSelect: (i) => _onSelect(ref, tabs[i].branch),
+        // Apple's bar never hides: it gets smaller with every tab still
+        // there, as in Instagram, and grows back on scrolling up or a tap.
+        minimized: !visible,
         miniPlayer: audioActive
             ? NativeMiniPlayer(
                 numeral: '${audio.chapter ?? 1}',
@@ -176,30 +179,33 @@ class AppShell extends ConsumerWidget {
           Positioned.fill(
             child: MiniPlayerInset(height: miniInset, child: shell),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
+          if (native)
             // Apple's bar includes the home-indicator area, so it sits on the
-            // screen edge like in system apps.
-            bottom: native ? 0 : bottom + NavBarMetrics.bottomGap,
-            child: Center(
-              child: IgnorePointer(
-                ignoring: !visible,
-                child: AnimatedSlide(
-                  offset: visible ? Offset.zero : const Offset(0, 0.4),
-                  duration: motion.navHide,
-                  curve: AppCurves.standard,
-                  child: AnimatedOpacity(
-                    opacity: visible ? 1 : 0,
+            // screen edge like in system apps. It minimizes itself.
+            Positioned(left: 0, right: 0, bottom: 0, child: bar)
+          else
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: bottom + NavBarMetrics.bottomGap,
+              child: Center(
+                child: IgnorePointer(
+                  ignoring: !visible,
+                  child: AnimatedSlide(
+                    offset: visible ? Offset.zero : const Offset(0, 0.4),
                     duration: motion.navHide,
                     curve: AppCurves.standard,
-                    child: bar,
+                    child: AnimatedOpacity(
+                      opacity: visible ? 1 : 0,
+                      duration: motion.navHide,
+                      curve: AppCurves.standard,
+                      child: bar,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          if (!visible)
+          if (!visible && !native)
             // Tap near the bottom brings the pill back.
             Positioned(
               left: 0,

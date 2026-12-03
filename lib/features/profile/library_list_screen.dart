@@ -70,29 +70,35 @@ class LibraryListScreen extends ConsumerWidget {
     });
     final list = items.value ?? const <SavedItem>[];
 
+    Future<void> clear() async {
+      final ok = await showConfirmDialog(
+        context,
+        title: 'Clear your reading history?',
+        message: 'Favourites and bookmarks are kept.',
+        confirmLabel: 'Clear',
+      );
+      if (ok) {
+        await ref.read(libraryControllerProvider.notifier).clearHistory();
+      }
+    }
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_title),
-        leading: LucideBackButton(onPressed: () => context.go('/profile')),
+      appBar: GlassAppBar(
+        title: _title,
+        onBack: () => context.go('/profile'),
         actions: [
           if (kind == LibraryKind.history && list.isNotEmpty)
-            TextButton(
-              onPressed: () async {
-                final ok = await showConfirmDialog(
-                  context,
-                  title: 'Clear your reading history?',
-                  message: 'Favourites and bookmarks are kept.',
-                  confirmLabel: 'Clear',
-                );
-                if (ok) {
-                  await ref
-                      .read(libraryControllerProvider.notifier)
-                      .clearHistory();
-                }
-              },
-              child: const Text('Clear'),
+            TextButton(onPressed: clear, child: const Text('Clear')),
+        ],
+        nativeItems: [
+          if (kind == LibraryKind.history && list.isNotEmpty)
+            const NativeNavBarItem(
+              id: 'clear',
+              label: 'Clear reading history',
+              title: 'Clear',
             ),
         ],
+        onNativeItem: (_) => clear(),
       ),
       body: !items.hasValue
           ? const SizedBox.expand()

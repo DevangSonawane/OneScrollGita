@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/ui_providers.dart';
+import 'components.dart';
 import 'glass.dart';
 import 'tokens.dart';
 
@@ -52,9 +53,10 @@ class _NativePlatformViewState extends State<NativePlatformView> {
   Size? _reported;
 
   Map<String, Object?> _params() => {
-    ...widget.params,
     'dark': Theme.of(context).brightness == Brightness.dark,
     'tint': AppColors.of(context).accent.toARGB32(),
+    // A view may force light or dark (a bar over dark artwork).
+    ...widget.params,
   };
 
   void _sync() {
@@ -217,6 +219,139 @@ class NativeGlassButton extends StatelessWidget {
           if (method == 'tap') onTap?.call();
           if (method == 'menu' && args is String) onMenu?.call(args);
         },
+      ),
+    );
+  }
+}
+
+/// One trailing item of [NativeNavBar]: an SF Symbol or a short title.
+class NativeNavBarItem {
+  const NativeNavBarItem({
+    required this.id,
+    required this.label,
+    this.symbol,
+    this.selectedSymbol,
+    this.title,
+    this.selected = false,
+  });
+
+  final String id;
+
+  /// What VoiceOver reads.
+  final String label;
+  final String? symbol;
+  final String? selectedSymbol;
+  final String? title;
+
+  /// Shown filled and in the accent colour (a saved favourite).
+  final bool selected;
+
+  Map<String, Object?> toMap() => {
+    'id': id,
+    'label': label,
+    'symbol': ?symbol,
+    'selectedSymbol': ?selectedSymbol,
+    'title': ?title,
+    'selected': selected,
+  };
+}
+
+/// Apple's own iOS 26 UINavigationBar: the back chevron in its Liquid Glass
+/// circle, an optional inline title, and [items] that iOS draws together in
+/// one glass capsule. See-through: the page shows under it.
+class NativeNavBar extends StatelessWidget {
+  const NativeNavBar({
+    super.key,
+    required this.onBack,
+    this.title,
+    this.items = const [],
+    this.onItem,
+    this.dark,
+    this.foreground,
+  });
+
+  /// Null hides the back button.
+  final VoidCallback? onBack;
+  final String? title;
+  final List<NativeNavBarItem> items;
+  final ValueChanged<String>? onItem;
+
+  /// Forces the light or dark look (over artwork); null follows the theme.
+  final bool? dark;
+
+  /// Colour of the back chevron and plain items; null is the system label.
+  final Color? foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) => NativePlatformView(
+        viewType: 'native_nav_bar',
+        size: Size(box.maxWidth, NavBarMetrics.nativeHeight),
+        sizeFromNative: (width: false, height: true),
+        params: {
+          'back': onBack != null,
+          'title': ?title,
+          'items': [for (final i in items) i.toMap()],
+          'dark': ?dark,
+          if (foreground != null) 'foreground': foreground!.toARGB32(),
+          if (foreground != null) 'titleColor': foreground!.toARGB32(),
+        },
+        onEvent: (method, args) {
+          if (method == 'back') onBack?.call();
+          if (method == 'item' && args is String) onItem?.call(args);
+        },
+      ),
+    );
+  }
+}
+
+/// The top bar of a pushed page: Apple's iOS 26 navigation bar where native
+/// glass is on, otherwise the Flutter AppBar with [LucideBackButton].
+class GlassAppBar extends ConsumerWidget implements PreferredSizeWidget {
+  const GlassAppBar({
+    super.key,
+    required this.title,
+    required this.onBack,
+    this.actions = const [],
+    this.nativeItems = const [],
+    this.onNativeItem,
+  });
+
+  final String title;
+  final VoidCallback onBack;
+
+  /// Flutter actions (Android and older iOS).
+  final List<Widget> actions;
+
+  /// The same actions as native bar items (iOS 26).
+  final List<NativeNavBarItem> nativeItems;
+  final ValueChanged<String>? onNativeItem;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!useNativeGlass(context, ref)) {
+      return AppBar(
+        title: Text(title),
+        leading: LucideBackButton(onPressed: onBack),
+        actions: actions,
+      );
+    }
+    return SafeArea(
+      bottom: false,
+      child: SizedBox(
+        height: kToolbarHeight,
+        child: Center(
+          child: NativeNavBar(
+            onBack: onBack,
+            title: title,
+            items: nativeItems,
+            onItem: onNativeItem,
+          ),
+        ),
       ),
     );
   }

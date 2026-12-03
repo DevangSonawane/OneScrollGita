@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
 import 'native_glass.dart';
 import 'tokens.dart';
 
@@ -55,6 +56,7 @@ class NativeTabBar extends StatelessWidget {
     required this.items,
     required this.currentIndex,
     required this.onSelect,
+    this.minimized = false,
     this.miniPlayer,
     this.onMiniPlayer,
   });
@@ -66,6 +68,10 @@ class NativeTabBar extends StatelessWidget {
   /// The selected tab.
   final int currentIndex;
   final ValueChanged<int> onSelect;
+
+  /// Makes the whole bar smaller, every tab still shown and tappable (as in
+  /// Instagram), instead of hiding it while reading down.
+  final bool minimized;
 
   /// The docked mini player, while audio is loaded.
   final NativeMiniPlayer? miniPlayer;
@@ -84,6 +90,8 @@ class NativeTabBar extends StatelessWidget {
       params: {
         'items': [for (final i in items) i.toMap()],
         'selected': currentIndex,
+        'minimized': minimized,
+        'durationMs': Motion.of(context).navHide.inMilliseconds,
         if (miniPlayer != null) 'accessory': miniPlayer!.toMap(),
       },
       onEvent: (method, args) {

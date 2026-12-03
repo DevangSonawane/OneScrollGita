@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../application/audio_providers.dart';
 import '../../application/core_providers.dart';
 import '../../application/scripture_providers.dart';
+import '../../core/design/components.dart';
 import '../../core/design/glass_nav_bar.dart';
 import '../../core/design/motion.dart';
 import '../../core/design/tokens.dart';
@@ -97,10 +98,7 @@ class _ListenLibraryScreenState extends ConsumerState<ListenLibraryScreen> {
       child: Scaffold(
         body: NavHideOnScroll(
           child: ListView(
-            padding: EdgeInsets.only(
-              top: top + Space.s16,
-              bottom: navBarInset(context),
-            ),
+            padding: EdgeInsets.only(top: top, bottom: navBarInset(context)),
             children: [
               ContentWidth(
                 child: Column(
@@ -165,33 +163,11 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final ui = UiStyles(c);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Space.readingSide,
-        0,
-        Space.readingSide,
-        Space.s8,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text('Shravan', style: ui.title),
-                ),
-                Text(
-                  'The Gita, recited. Each shloka, then its meaning.',
-                  style: ui.body(size: 14),
-                ),
-              ],
-            ),
-          ),
-        ],
+    return const Padding(
+      padding: EdgeInsets.only(bottom: Space.s8),
+      child: TabHeading(
+        title: 'Shravan',
+        subtitle: 'The Gita, recited. Each shloka, then its meaning.',
       ),
     );
   }

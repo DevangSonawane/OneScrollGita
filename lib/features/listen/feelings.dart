@@ -12,6 +12,7 @@ import '../../application/premium_providers.dart';
 import '../../application/scripture_providers.dart';
 import '../../application/search_providers.dart';
 import '../../core/design/glass_nav_bar.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../../domain/audio/audio.dart';
@@ -366,18 +367,28 @@ class FeelingPlaylistScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: Space.s16),
-                            child: _CircleButton(
-                              label: 'Back',
-                              onTap: () => context.canPop()
-                                  ? context.pop()
-                                  : context.go('/listen'),
+                        if (useNativeGlass(context, ref))
+                          // Apple's iOS 26 bar: the back chevron in its
+                          // Liquid Glass circle, dark over the artwork.
+                          NativeNavBar(
+                            dark: true,
+                            onBack: () => context.canPop()
+                                ? context.pop()
+                                : context.go('/listen'),
+                          )
+                        else
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: Space.s16),
+                              child: _CircleButton(
+                                label: 'Back',
+                                onTap: () => context.canPop()
+                                    ? context.pop()
+                                    : context.go('/listen'),
+                              ),
                             ),
                           ),
-                        ),
                         const SizedBox(height: Space.s8),
                         Center(
                           child: FractionallySizedBox(

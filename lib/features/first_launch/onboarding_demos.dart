@@ -28,47 +28,6 @@ abstract final class DemoVerses {
   static const trainer = 'bg-02-047';
 }
 
-/// A small gold pill naming the plan a feature belongs to.
-class PlanBadge extends StatelessWidget {
-  const PlanBadge(this.label, {super.key});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = PremiumColors.of(context);
-    final c = AppColors.of(context);
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.s12,
-          vertical: Space.s4,
-        ),
-        decoration: BoxDecoration(
-          color: p.goldSoft,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          border: Border.all(color: p.gold.withValues(alpha: 0.5)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              LucideIcons.sparkles,
-              size: IconSizes.small - 6,
-              color: p.gold,
-            ),
-            const SizedBox(width: Space.s4),
-            Text(
-              label,
-              style: UiStyles(c).overline.copyWith(color: c.textPrimary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 BoxDecoration _cardBox(AppColors c) => BoxDecoration(
   color: c.surface,
   borderRadius: BorderRadius.circular(Radii.card),

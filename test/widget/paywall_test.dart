@@ -51,7 +51,8 @@ void main() {
     expect(find.text('₹699.00'), findsOneWidget);
     expect(find.text('₹1,999.00'), findsOneWidget);
     expect(find.text('Just ₹58 a month'), findsOneWidget);
-    expect(find.textContaining('stays free'), findsOneWidget);
+    // Owner, 2026-12-03: no "stays free" card on the paywall.
+    expect(find.textContaining('stays free'), findsNothing);
     expect(find.textContaining('Renews every year at ₹699.00'), findsOneWidget);
     expect(
       tester.getSemantics(find.bySemanticsLabel(RegExp('^Yearly'))),
@@ -109,11 +110,13 @@ void main() {
     expect(find.text('₹699.00'), findsOneWidget);
   });
 
-  testWidgets('a locked feature explains why the paywall opened', (
+  testWidgets('a locked feature opens the paywall without a reason pill', (
     tester,
   ) async {
     await openSadhak(tester, path: '/sadhak?reason=unlimitedNotes');
-    expect(find.text('Unlimited notes are part of Sadhak'), findsOneWidget);
+    expect(find.byType(PaywallScreen), findsOneWidget);
+    // Owner, 2026-12-03: no reason pill on the paywall.
+    expect(find.text('Unlimited notes are part of Sadhak'), findsNothing);
   });
 
   testWidgets('already premium shows the thank-you view', (tester) async {
@@ -188,7 +191,9 @@ void main() {
     );
     await settle(tester, 5);
     expect(find.text('Hear the Gita'), findsOneWidget);
-    expect(find.text('Chapter narrations are part of Shravan'), findsOneWidget);
+    expect(find.byType(PaywallScreen), findsOneWidget);
+    // Owner, 2026-12-03: no reason pill on the paywall.
+    expect(find.text('Chapter narrations are part of Shravan'), findsNothing);
   });
 
   testWidgets('Shravan sells monthly and yearly, yearly pre-selected', (

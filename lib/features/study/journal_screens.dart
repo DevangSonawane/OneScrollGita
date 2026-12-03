@@ -12,6 +12,7 @@ import '../../application/scripture_providers.dart';
 import '../../application/study_providers.dart';
 import '../../core/design/components.dart';
 import '../../core/design/reading_views.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../../core/utils/date_format.dart';
@@ -44,10 +45,7 @@ class JournalScreen extends ConsumerWidget {
       ref.watch(entitlementProvider),
     );
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Journal'),
-        leading: LucideBackButton(onPressed: () => context.pop()),
-      ),
+      appBar: GlassAppBar(title: 'Journal', onBack: () => context.pop()),
       floatingActionButton: allowed
           ? FloatingActionButton.extended(
               backgroundColor: c.accent,

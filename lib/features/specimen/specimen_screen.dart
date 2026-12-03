@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/design/components.dart';
 import '../../core/design/glass_nav_bar.dart';
 import '../../core/design/reading_views.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../../domain/models/verse_entry.dart';
@@ -51,9 +52,9 @@ class SpecimenScreen extends ConsumerWidget {
     ).join(' ');
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Typography specimen'),
-        leading: LucideBackButton(onPressed: () => context.go('/profile')),
+      appBar: GlassAppBar(
+        title: 'Typography specimen',
+        onBack: () => context.go('/profile'),
       ),
       body: ListView(
         padding: EdgeInsets.only(bottom: navBarInset(context)),

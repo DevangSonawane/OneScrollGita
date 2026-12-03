@@ -137,6 +137,35 @@ void main() {
     expect(tester.getSize(find.byType(NativeTabBar)).height, 83);
   });
 
+  testWidgets('reading down shrinks the Apple bar instead of hiding it', (
+    tester,
+  ) async {
+    fakeUiKit(tester);
+    final app = await pumpApp(
+      tester,
+      nativeTabBar: true,
+      glass: GlassMode.full,
+    );
+    await nativeTap(tester, 1); // Gita (Home never shrinks)
+    expect(updates.last['minimized'], isFalse);
+
+    app.container.read(navBarVisibleProvider.notifier).hide();
+    await settle(tester);
+    expect(updates.last['minimized'], isTrue);
+    // Still on screen and tappable, with no "Show navigation" catcher.
+    expect(find.byType(NativeTabBar), findsOneWidget);
+    expect(find.bySemanticsLabel('Show navigation'), findsNothing);
+    final bar = tester.getRect(find.byType(NativeTabBar));
+    expect(
+      bar.bottom,
+      tester.view.physicalSize.height / tester.view.devicePixelRatio,
+    );
+
+    // Tapping the small pill (UIKit re-selects the tab) grows it back.
+    await nativeTap(tester, 1);
+    expect(updates.last['minimized'], isFalse);
+  });
+
   testWidgets('frosted glass still uses the Apple tab bar', (tester) async {
     fakeUiKit(tester);
     await pumpApp(tester, nativeTabBar: true, glass: GlassMode.frosted);

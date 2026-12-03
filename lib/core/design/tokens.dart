@@ -119,6 +119,9 @@ abstract final class Radii {
   static const chip = 8.0;
   static const input = 12.0;
   static const card = 20.0;
+
+  /// Today's verse on Home: a squarer card (owner, 2026-12-03).
+  static const dailyCard = 12.0;
   static const sheet = 28.0;
   static const pill = 999.0;
 }
@@ -256,6 +259,9 @@ abstract final class NavBarMetrics {
   static const sideMargin = 20.0;
   static const bottomGap = 8.0;
   static const minTabWidth = 48.0;
+
+  /// Apple's iOS 26 navigation bar, until UIKit reports its own height.
+  static const nativeHeight = 54.0;
 }
 
 /// Every tunable of the glass look in one place, light and dark.

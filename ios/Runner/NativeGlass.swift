@@ -33,6 +33,7 @@ enum NativeGlass {
       add("native_tab_bar") { NativeTabBarView(frame: $0, channel: $1, args: $2) }
       add("native_reader_bar") { NativeReaderBarView(frame: $0, channel: $1, args: $2) }
       add("native_button") { NativeButtonView(frame: $0, channel: $1, args: $2) }
+      add("native_nav_bar") { NativeNavBarView(frame: $0, channel: $1, args: $2) }
       add("native_segmented") { NativeSegmentedView(frame: $0, channel: $1, args: $2) }
       add("native_switch") { NativeSwitchView(frame: $0, channel: $1, args: $2) }
       add("native_toast") { NativeToastView(frame: $0, channel: $1, args: $2) }
@@ -200,6 +201,7 @@ final class NativeTabBarView: NativeChannelView, UITabBarControllerDelegate {
   private let haptic = UISelectionFeedbackGenerator()
   private var itemsKey: [String] = []
   private var miniPlayer: NativeMiniPlayerView?
+  private var wasMinimized = false
 
   override func setUp() {
     controller.delegate = self
@@ -221,7 +223,8 @@ final class NativeTabBarView: NativeChannelView, UITabBarControllerDelegate {
 
   /// The height the bar (and the mini player above it) needs.
   private func measure() {
-    var top = controller.tabBar.frame.minY
+    let bar = controller.tabBar
+    var top = bar.center.y - bar.bounds.height / 2
     if let mini = miniPlayer, mini.window != nil {
       // The accessory's glass capsule sits a little outside its content.
       top = min(top, mini.convert(mini.bounds, to: host).minY - 8)
@@ -229,6 +232,34 @@ final class NativeTabBarView: NativeChannelView, UITabBarControllerDelegate {
     let covered = host.bounds.height - top
     let inset = controller.selectedViewController?.view.safeAreaInsets.bottom ?? 0
     report(CGSize(width: host.bounds.width, height: max(covered, inset)))
+  }
+
+  /// How small the bar gets while reading down.
+  private static let compactScale: CGFloat = 0.8
+
+  /// Shrinks the bar towards the bottom edge, or undoes it.
+  private func setCompact(_ compact: Bool, duration: TimeInterval) {
+    let bar = controller.tabBar
+    var transform = CGAffineTransform.identity
+    if compact {
+      // Keep the glass bottom where it was: scale about the bar's bottom.
+      let lift = bar.bounds.height * (1 - Self.compactScale) / 2
+      let inset = controller.view.safeAreaInsets.bottom
+      let drop = lift - inset * (1 - Self.compactScale) / 2
+      transform = CGAffineTransform(translationX: 0, y: max(0, drop))
+        .scaledBy(x: Self.compactScale, y: Self.compactScale)
+    }
+    let change = {
+      bar.transform = transform
+    }
+    if duration > 0 {
+      UIView.animate(
+        withDuration: duration, delay: 0, usingSpringWithDamping: 1,
+        initialSpringVelocity: 0, options: [.beginFromCurrentState, .allowUserInteraction],
+        animations: change)
+    } else {
+      change()
+    }
   }
 
   private static func key(_ list: [[String: Any]]) -> [String] {
@@ -250,11 +281,14 @@ final class NativeTabBarView: NativeChannelView, UITabBarControllerDelegate {
       let tabs: [UIViewController] = list.enumerated().map { i, d in
         let vc = NativeTabContent()
         vc.onInsets = { [weak self] in self?.host.setNeedsLayout() }
+        // Icons only, no names under them (owner, 2026-12-03). VoiceOver
+        // still reads the name.
         let item = UITabBarItem(
-          title: d["label"] as? String,
+          title: nil,
           image: NativeGlass.image(d["symbol"]),
           tag: i
         )
+        item.accessibilityLabel = d["label"] as? String
         item.selectedImage = NativeGlass.image(d["selectedSymbol"]) ?? item.image
         vc.tabBarItem = item
         return vc
@@ -264,6 +298,14 @@ final class NativeTabBarView: NativeChannelView, UITabBarControllerDelegate {
     let selected = (a["selected"] as? NSNumber)?.intValue ?? 0
     if selected >= 0, selected < list.count, controller.selectedIndex != selected {
       controller.selectedIndex = selected
+    }
+    // Reading down: the whole bar gets smaller with every tab still there,
+    // as in Instagram, and grows back on scrolling up.
+    let minimized = (a["minimized"] as? NSNumber)?.boolValue ?? false
+    if minimized != wasMinimized {
+      wasMinimized = minimized
+      let ms = (a["durationMs"] as? NSNumber)?.doubleValue ?? 0
+      setCompact(minimized, duration: ms / 1000)
     }
 
     // The Shravan mini player docks into the bar, as in Apple Music.
@@ -602,6 +644,99 @@ final class NativeButtonView: NativeChannelView {
       button.menu = nil
       button.showsMenuAsPrimaryAction = false
     }
+  }
+}
+
+// MARK: - Navigation bar
+
+/// Apple's own UINavigationBar (iOS 26 Liquid Glass): a back chevron in its
+/// glass circle, an optional inline title, and trailing items that iOS puts
+/// together in one shared glass capsule (purport: heart, bookmark, Aa). The
+/// bar itself is see-through; Flutter draws the page under it.
+@available(iOS 26.0, *)
+final class NativeNavBarView: NativeChannelView {
+  private let bar = UINavigationBar()
+  private let item = UINavigationItem()
+  private var trailingKey: [String] = []
+  private var trailing: [UIBarButtonItem] = []
+
+  override func setUp() {
+    let look = UINavigationBarAppearance()
+    look.configureWithTransparentBackground()
+    bar.standardAppearance = look
+    bar.compactAppearance = look
+    bar.scrollEdgeAppearance = look
+    bar.setItems([item], animated: false)
+    host.addSubview(bar)
+    host.onLayout = { [weak self] in self?.layout() }
+  }
+
+  private func layout() {
+    let width = host.bounds.width
+    let fit = bar.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+    let height = max(fit.height, 44)
+    bar.frame = CGRect(
+      x: 0, y: max(0, (host.bounds.height - height) / 2), width: width, height: height
+    )
+    report(CGSize(width: width, height: height))
+  }
+
+  override func apply(_ a: [String: Any]) {
+    let tint = NativeGlass.color(a["tint"])
+    bar.tintColor = NativeGlass.color(a["foreground"]) ?? .label
+    item.title = a["title"] as? String
+    if let fg = NativeGlass.color(a["titleColor"]) {
+      let look = bar.standardAppearance.copy()
+      look.titleTextAttributes[.foregroundColor] = fg
+      bar.standardAppearance = look
+      bar.compactAppearance = look
+      bar.scrollEdgeAppearance = look
+    }
+
+    if (a["back"] as? NSNumber)?.boolValue ?? true {
+      if item.leftBarButtonItem == nil {
+        let back = UIBarButtonItem(
+          image: UIImage(systemName: "chevron.backward"),
+          primaryAction: UIAction { [weak self] _ in self?.send("back") }
+        )
+        item.leftBarButtonItem = back
+      }
+      item.leftBarButtonItem?.accessibilityLabel = (a["backLabel"] as? String) ?? "Back"
+    } else {
+      item.leftBarButtonItem = nil
+    }
+
+    let list = (a["items"] as? [[String: Any]]) ?? []
+    let key = list.map { ($0["id"] as? String) ?? "" }
+    if key != trailingKey {
+      trailingKey = key
+      trailing = list.map { d in
+        let id = (d["id"] as? String) ?? ""
+        return UIBarButtonItem(primaryAction: UIAction { [weak self] _ in
+          self?.send("item", id)
+        })
+      }
+      // One group: iOS 26 draws the group in a single glass capsule.
+      item.trailingItemGroups = trailing.isEmpty
+        ? []
+        : [UIBarButtonItemGroup(barButtonItems: trailing, representativeItem: nil)]
+    }
+    for (i, d) in list.enumerated() where i < trailing.count {
+      let b = trailing[i]
+      let selected = (d["selected"] as? NSNumber)?.boolValue ?? false
+      if let title = d["title"] as? String {
+        b.title = title
+        b.image = nil
+      } else {
+        let name = selected ? (d["selectedSymbol"] as? String ?? d["symbol"]) : d["symbol"]
+        b.image = NativeGlass.image(name)
+        b.title = nil
+      }
+      b.tintColor = selected ? tint : nil
+      b.accessibilityLabel = d["label"] as? String
+      b.accessibilityTraits = selected ? [.button, .selected] : .button
+    }
+    host.setNeedsLayout()
   }
 }
 

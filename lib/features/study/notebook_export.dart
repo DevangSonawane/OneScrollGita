@@ -19,6 +19,7 @@ import '../../application/study_providers.dart';
 import '../../core/design/components.dart';
 import '../../core/design/copy_on_tap.dart' show showToast;
 import '../../core/design/theme.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../../core/utils/date_format.dart';
@@ -147,9 +148,9 @@ class _NotebookExportScreenState extends ConsumerState<NotebookExportScreen> {
         );
     final o = _options;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Gita notebook'),
-        leading: LucideBackButton(onPressed: () => context.pop()),
+      appBar: GlassAppBar(
+        title: 'My Gita notebook',
+        onBack: () => context.pop(),
       ),
       body: SafeArea(
         top: false,

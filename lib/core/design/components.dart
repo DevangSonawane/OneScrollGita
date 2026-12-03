@@ -31,6 +31,47 @@ ButtonStyle compactButtonStyle(BuildContext context, {bool filled = true}) {
       : TextButton.styleFrom(foregroundColor: c.accentText).merge(style);
 }
 
+/// The heading at the top of a tab (Home "Hi, Devang", Listen "Shravan",
+/// Profile "Your library"): the same size, spacing and alignment on each.
+class TabHeading extends StatelessWidget {
+  const TabHeading({super.key, required this.title, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final ui = UiStyles(c);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.readingSide,
+        Space.s16,
+        Space.readingSide,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ui.title.copyWith(fontSize: TitleSizes.tab),
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: Space.s4),
+            Text(subtitle!, style: ui.body(size: TitleSizes.tabSubtitle)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// "Bhagavad-gita 2.47".
 class ReferenceChip extends StatelessWidget {
   const ReferenceChip({super.key, required this.label});

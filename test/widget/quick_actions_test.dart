@@ -12,6 +12,9 @@ import 'package:versescroll/features/gita/reader_screen.dart';
 import 'package:versescroll/features/profile/library_list_screen.dart';
 
 import '../fakes/fake_quick_actions_channel.dart';
+
+import 'package:versescroll/features/premium/paywall_screen.dart';
+
 import '../helpers.dart';
 
 String _location(TestApp app) => app.container
@@ -197,7 +200,9 @@ void main() {
     channel.choose(QuickAction.startListening.type);
     await settle(tester, 5);
     // The Listen widgets use this too: nothing plays without Shravan.
-    expect(find.text('The audio library is part of Shravan'), findsOneWidget);
+    expect(find.byType(PaywallScreen), findsOneWidget);
+    // Owner, 2026-12-03: no reason pill on the paywall.
+    expect(find.text('The audio library is part of Shravan'), findsNothing);
     expect(app.container.read(audioControllerProvider).active, isFalse);
   });
 

@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../application/core_providers.dart';
+import '../../application/library_providers.dart';
 import '../../application/scripture_providers.dart';
 import '../../application/ui_providers.dart';
 import '../../core/design/glass.dart';
 import '../../core/design/motion.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/reading_views.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
@@ -221,56 +223,113 @@ class _PurportBodyState extends ConsumerState<_PurportBody> {
             ),
           ),
         ),
-        Positioned(
-          top: top + Space.s8,
-          left: Space.s16,
-          right: Space.s16,
-          child: AnimatedOpacity(
-            opacity: _controlsDimmed ? 0.7 : 1,
-            duration: motion.crossFade,
-            child: GlassLayer(
-              strength: GlassStrength.light,
-              child: Row(
-                children: [
-                  GlassIconButton(
-                    icon: LucideIcons.chevron_left,
-                    semanticLabel: 'Back',
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
-                  const Spacer(),
-                  GlassShape(
-                    radius: Touch.minTarget / 2,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SaveToggleButton(
-                          verseId: e.id,
-                          kind: SaveKind.favourite,
-                        ),
-                        SaveToggleButton(
-                          verseId: e.id,
-                          kind: SaveKind.bookmark,
-                        ),
-                        Builder(
-                          builder: (context) => Pressable(
-                            onTap: () => _showTextSize(context),
-                            semanticLabel: 'Text size',
-                            child: SizedBox.square(
-                              dimension: Touch.minTarget,
-                              child: Center(
-                                child: Text('Aa', style: ui.label(size: 16)),
+        if (useNativeGlass(context, ref))
+          // Apple's iOS 26 bar: back in its glass circle, and heart,
+          // bookmark and Aa together in one glass capsule.
+          Positioned(
+            top: top,
+            left: 0,
+            right: 0,
+            child: Builder(
+              builder: (barContext) {
+                final saved = ref.watch(savedStateProvider(e.id));
+                return NativeNavBar(
+                  onBack: () => Navigator.of(context).maybePop(),
+                  items: [
+                    NativeNavBarItem(
+                      id: 'favourite',
+                      label: saved.isFavourite
+                          ? 'Remove from favourites'
+                          : 'Add to favourites',
+                      symbol: 'heart',
+                      selectedSymbol: 'heart.fill',
+                      selected: saved.isFavourite,
+                    ),
+                    NativeNavBarItem(
+                      id: 'bookmark',
+                      label: saved.isBookmarked
+                          ? 'Remove bookmark'
+                          : 'Add bookmark',
+                      symbol: 'bookmark',
+                      selectedSymbol: 'bookmark.fill',
+                      selected: saved.isBookmarked,
+                    ),
+                    const NativeNavBarItem(
+                      id: 'textSize',
+                      label: 'Text size',
+                      title: 'Aa',
+                    ),
+                  ],
+                  onItem: (id) => switch (id) {
+                    'favourite' => toggleSaved(
+                      context,
+                      ref,
+                      e.id,
+                      SaveKind.favourite,
+                    ),
+                    'bookmark' => toggleSaved(
+                      context,
+                      ref,
+                      e.id,
+                      SaveKind.bookmark,
+                    ),
+                    _ => _showTextSize(barContext),
+                  },
+                );
+              },
+            ),
+          )
+        else
+          Positioned(
+            top: top + Space.s8,
+            left: Space.s16,
+            right: Space.s16,
+            child: AnimatedOpacity(
+              opacity: _controlsDimmed ? 0.7 : 1,
+              duration: motion.crossFade,
+              child: GlassLayer(
+                strength: GlassStrength.light,
+                child: Row(
+                  children: [
+                    GlassIconButton(
+                      icon: LucideIcons.chevron_left,
+                      semanticLabel: 'Back',
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
+                    const Spacer(),
+                    GlassShape(
+                      radius: Touch.minTarget / 2,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SaveToggleButton(
+                            verseId: e.id,
+                            kind: SaveKind.favourite,
+                          ),
+                          SaveToggleButton(
+                            verseId: e.id,
+                            kind: SaveKind.bookmark,
+                          ),
+                          Builder(
+                            builder: (context) => Pressable(
+                              onTap: () => _showTextSize(context),
+                              semanticLabel: 'Text size',
+                              child: SizedBox.square(
+                                dimension: Touch.minTarget,
+                                child: Center(
+                                  child: Text('Aa', style: ui.label(size: 16)),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

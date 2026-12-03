@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
@@ -70,6 +71,7 @@ class ReaderScreenState extends ConsumerState<ReaderScreen>
   String? _pendingId;
   Timer? _saveTimer;
   Timer? _historyTimer;
+  Timer? _resettle;
   int _loadSerial = 0;
   final _hearts = <({Key key, Offset position})>[];
   Offset _lastDoubleTap = Offset.zero;
@@ -93,6 +95,63 @@ class ReaderScreenState extends ConsumerState<ReaderScreen>
         _open(next.verseId, animate: true);
       }
     });
+    // Opening or closing word meanings changes the verse's height under a
+    // still scroll, which can leave it resting between two verses. Once the
+    // size change ends, settle back on the verse being read.
+    ref.listenManual(wordMeaningsOpenProvider, (prev, next) {
+      if (prev == next) return;
+      final reading = _index;
+      _resettle?.cancel();
+      _resettle = Timer(
+        Motion.of(context).crossFade + AppDurations.instant,
+        () {
+          // Read the new heights on the next frame, once they are laid out.
+          WidgetsBinding.instance
+            ..addPostFrameCallback((_) => _settleOn(reading))
+            ..scheduleFrame();
+        },
+      );
+    });
+  }
+
+  /// Brings verse [index] back to a resting place: inside it, never past
+  /// its end into the next verse.
+  void _settleOn(int index) {
+    final scroll = _scroll;
+    if (!mounted || scroll == null || !scroll.hasClients) return;
+    final pos = scroll.position;
+    final vp = pos.viewportDimension;
+    final spans = _layout.spans();
+    final span = spans.where((v) => v.index == index).firstOrNull;
+    final next = spans.where((v) => v.index == index + 1).firstOrNull;
+    // A verse that shrank a lot may have left the laid-out area. Every page
+    // is at least one screen tall, so its end is one screen above the next
+    // verse's top.
+    final double top;
+    final double end;
+    if (span != null) {
+      top = span.top;
+      end = math.max(span.top, span.bottom - vp);
+    } else if (next != null) {
+      end = next.top - vp;
+      top = math.min(end, pos.pixels);
+    } else {
+      return;
+    }
+    _layout.lockedTarget = null;
+    final target = pos.pixels
+        .clamp(top, end)
+        .clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    if ((target - pos.pixels).abs() < 1) return;
+    if (Motion.of(context).reduced) {
+      scroll.jumpTo(target);
+    } else {
+      scroll.animateTo(
+        target,
+        duration: AppDurations.base,
+        curve: AppCurves.position,
+      );
+    }
   }
 
   @override
@@ -101,6 +160,7 @@ class ReaderScreenState extends ConsumerState<ReaderScreen>
     _saveNow();
     _saveTimer?.cancel();
     _historyTimer?.cancel();
+    _resettle?.cancel();
     _scroll?.dispose();
     super.dispose();
   }

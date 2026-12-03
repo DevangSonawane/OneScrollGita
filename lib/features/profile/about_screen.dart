@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../application/scripture_providers.dart';
 import '../../core/design/components.dart';
 import '../../core/design/glass_nav_bar.dart';
+import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
 import '../../core/design/typography.dart';
 import '../common/common_widgets.dart';
@@ -37,9 +38,9 @@ class AboutScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('About and credits'),
-        leading: LucideBackButton(onPressed: () => context.go('/profile')),
+      appBar: GlassAppBar(
+        title: 'About and credits',
+        onBack: () => context.go('/profile'),
       ),
       body: ContentWidth(
         child: ListView(
