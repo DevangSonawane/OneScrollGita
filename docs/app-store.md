@@ -206,3 +206,20 @@ Apple does not accept the 1080 x 1920 Play screenshots. Required:
   and both images load.
   Likely cause: a site deploy that replaced the folder. Re-check these after every website deploy.
 
+
+## 1.1.5 (19), 2026-12-03: native iOS 26 bars, word meanings under each word
+
+- Commit `3829421`. Built with `flutter build ipa --release --build-name=1.1.5 --build-number=19 --dart-define-from-file=auth.env.json`,
+  uploaded with `xcodebuild -exportArchive` (method app-store-connect, destination upload); upload succeeded 15:25 IST
+  (Apple's package analysis took ~40 minutes).
+- Includes: smaller icon-only tab bar while scrolling, Apple's UINavigationBar on purport / feeling player / Profile
+  pages, word meanings in brackets under each word, reader settles after word meanings close, simpler Today's verse
+  card, same heading on Home / Listen / Profile, paywall reason pill and "stays free" card removed, onboarding plan
+  badges removed.
+- What's New (English and Hindi) drafted by Claude Code and approved by the owner on 2026-12-03.
+- App Clip card filled again (same image, "Read this Bhagavad Gita verse." / "यह भगवद गीता श्लोक पढ़ें।", action Open).
+  The English header image upload got stuck at "Waiting for card-1800x1200.jpg" after a tab reload and blocked
+  Add for Review ("app clip header image uploads in progress"); fixed by deleting it and uploading again in one tab
+  without reloading until it showed "Processing".
+- Release: automatically after approval, all users at once, rating kept. Submitted for review 2026-12-03 ~15:58 IST
+  ("Waiting for Review").
