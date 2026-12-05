@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../application/core_providers.dart';
 import '../../application/scripture_providers.dart';
@@ -13,6 +12,7 @@ import '../../core/config/helpline.dart';
 import '../../core/design/components.dart';
 import '../../core/design/native_glass.dart';
 import '../../core/design/tokens.dart';
+import '../../core/utils/open_link.dart';
 import '../../core/design/typography.dart';
 import '../../data/search/search_index.dart';
 import '../../domain/search/sensitive.dart';
@@ -415,7 +415,7 @@ class _CareMessage extends StatelessWidget {
           if (number.isNotEmpty) ...[
             const SizedBox(height: Space.s12),
             TextButton.icon(
-              onPressed: () => launchUrl(Uri(scheme: 'tel', path: number)),
+              onPressed: () => openLink(Uri(scheme: 'tel', path: number)),
               icon: const Icon(Icons.call_rounded),
               label: Text(
                 HelplineConfig.label.isEmpty

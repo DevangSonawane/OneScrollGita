@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../application/premium_providers.dart';
 import '../../core/config/app_links.dart';
@@ -10,6 +9,7 @@ import '../common/common_widgets.dart';
 import '../../core/design/glass.dart';
 import '../../core/design/motion.dart';
 import '../../core/design/tokens.dart';
+import '../../core/utils/open_link.dart';
 import '../../core/design/typography.dart';
 import '../../domain/premium.dart';
 import '../../domain/shravan.dart';
@@ -959,12 +959,12 @@ class _TermsAndLinks extends ConsumerWidget {
             ),
             if (AppLinks.termsUrl.isNotEmpty)
               TextButton(
-                onPressed: () => launchUrl(Uri.parse(AppLinks.termsUrl)),
+                onPressed: () => openLink(Uri.parse(AppLinks.termsUrl)),
                 child: const Text('Terms'),
               ),
             if (AppLinks.privacyUrl.isNotEmpty)
               TextButton(
-                onPressed: () => launchUrl(Uri.parse(AppLinks.privacyUrl)),
+                onPressed: () => openLink(Uri.parse(AppLinks.privacyUrl)),
                 child: const Text('Privacy'),
               ),
           ],

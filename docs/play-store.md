@@ -126,3 +126,16 @@ referrer:
   Bundle: `flutter build appbundle --release --build-name=1.2.3 --build-number=15 --dart-define-from-file=auth.env.json`.
   Owner uploaded the bundle; release notes copied from 14 (1.2.2), 100% rollout. Sent for review 2026-12-01 ~22:40 IST
   with the 28 Nov store-listing changes (17 changes in all). Managed publishing is off, so it goes live on approval.
+- 2026-12-04: 1.2.3 (15) rejected again, "Families Policy Requirements: App stability" (email names version code 15;
+  no stack trace, nothing in vitals, no pre-launch report).
+- 2026-12-05: fresh-install review run on the OnePlus, as a phone and as a 2560x1600 landscape tablet (adb wm size/density,
+  reset afterwards). Found: the sign-up screen showed "Terms" on Android although `AppLinks.termsUrl` is empty there, and
+  tapping it threw an unhandled PlatformException (ACTIVITY_NOT_FOUND); the helpline `tel:` link would do the same on a
+  device with no dialer (tablets, Chromebooks). Fix in 1.2.4 (16): `lib/core/utils/open_link.dart` (`openLink` never
+  throws) for every external link, and Terms hidden when empty, as on the paywall. Everything else in first launch
+  (onboarding, trainer, audio sample, notification allow/deny, Google sign-in and cancel), tabs, reader, player and
+  paywall ran with no crash, ANR or unhandled error on both sizes. Android 16 ignores the portrait lock on large
+  screens (target SDK 36); the landscape layouts held up.
+  Bundle: `flutter build appbundle --release --build-name=1.2.4 --build-number=16 --dart-define-from-file=auth.env.json`.
+  Owner uploaded the bundle straight to production (owner chose to skip internal testing); release notes copied from
+  15 (1.2.3), 100% rollout. Sent for review 2026-12-05 ~09:55 IST with the 28 Nov store-listing changes (17 changes).

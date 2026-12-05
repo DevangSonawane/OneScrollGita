@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../application/core_providers.dart';
 import '../../core/config/app_links.dart';
 import '../../core/design/motion.dart';
 import '../../core/design/tokens.dart';
+import '../../core/utils/open_link.dart';
 import '../../core/design/typography.dart';
 import '../common/common_widgets.dart';
 import '../first_launch/onboarding_parts.dart';
@@ -139,15 +139,21 @@ class SignUpScreen extends ConsumerWidget {
                             alignment: WrapAlignment.center,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
+                              // Android has no terms page yet (app_links.dart).
+                              if (AppLinks.termsUrl.isNotEmpty) ...[
+                                TextButton(
+                                  onPressed: () =>
+                                      openLink(Uri.parse(AppLinks.termsUrl)),
+                                  child: const Text('Terms'),
+                                ),
+                                Text(
+                                  '·',
+                                  style: ui.body(color: c.textTertiary),
+                                ),
+                              ],
                               TextButton(
                                 onPressed: () =>
-                                    launchUrl(Uri.parse(AppLinks.termsUrl)),
-                                child: const Text('Terms'),
-                              ),
-                              Text('·', style: ui.body(color: c.textTertiary)),
-                              TextButton(
-                                onPressed: () =>
-                                    launchUrl(Uri.parse(AppLinks.privacyUrl)),
+                                    openLink(Uri.parse(AppLinks.privacyUrl)),
                                 child: const Text('Privacy'),
                               ),
                             ],
