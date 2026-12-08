@@ -36,6 +36,7 @@ import '../study/study_actions.dart';
 import '../trainer/trainer_entry.dart';
 import 'share_card.dart';
 import 'verse_snap_physics.dart';
+import '../../core/utils/apple_platform.dart';
 
 /// The Gita tab: one scroll per chapter, verse after verse, with verse
 /// snapping (VerseSnapPhysics).
@@ -257,6 +258,11 @@ class ReaderScreenState extends ConsumerState<ReaderScreen>
     setState(() => _index = i);
     _onSettled();
     final e = current;
+    // Mac split view (PRD_v18): the purport beside the verse follows the
+    // reader to each new verse (owner, 2026-12-08).
+    if (e != null && ref.read(sidePurportProvider) != null) {
+      ref.read(sidePurportProvider.notifier).open(e.id);
+    }
     if (e != null) {
       final view = View.of(context);
       SemanticsService.sendAnnouncement(
@@ -396,6 +402,37 @@ class ReaderScreenState extends ConsumerState<ReaderScreen>
       topPadding: topPad,
       onNextChapter: (n) => _open(formatVerseId(n, 1), animate: false),
     );
+    // The Mac: arrow keys and Page Up / Down move one verse (PRD_v18).
+    void step(int by) {
+      final t = (_index + by).clamp(0, entries.length - 1);
+      if (t != _index) _goToIndex(t, animate: true);
+    }
+
+    final keys = isMacOS
+        ? <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.arrowDown): () => step(1),
+            const SingleActivator(LogicalKeyboardKey.arrowRight): () => step(1),
+            const SingleActivator(LogicalKeyboardKey.pageDown): () => step(1),
+            const SingleActivator(LogicalKeyboardKey.arrowUp): () => step(-1),
+            const SingleActivator(LogicalKeyboardKey.arrowLeft): () => step(-1),
+            const SingleActivator(LogicalKeyboardKey.pageUp): () => step(-1),
+          }
+        : const <ShortcutActivator, VoidCallback>{};
+    return CallbackShortcuts(
+      bindings: keys,
+      child: Focus(
+        autofocus: isMacOS,
+        child: _readerPages(context, entries, scroll, page),
+      ),
+    );
+  }
+
+  Widget _readerPages(
+    BuildContext context,
+    List<VerseEntry> entries,
+    ScrollController scroll,
+    Widget Function(int i) page,
+  ) {
     return NavHideOnScroll(
       child: GestureDetector(
         key: ReaderScreen.scrollKey,
@@ -784,8 +821,7 @@ class _EntryPageState extends ConsumerState<_EntryPage> {
                               child: SizedBox.square(
                                 dimension: Touch.minTarget,
                                 child: Icon(
-                                  Theme.of(context).platform ==
-                                          TargetPlatform.iOS
+                                  isApplePlatform
                                       ? Icons.ios_share_rounded
                                       : Icons.share_rounded,
                                   size: IconSizes.regular,

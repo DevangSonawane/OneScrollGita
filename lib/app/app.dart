@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../application/mac_providers.dart';
 import '../application/core_providers.dart';
 import '../application/premium_providers.dart';
 import '../application/quick_actions.dart';
@@ -14,6 +15,7 @@ import '../application/widget_sync.dart';
 import '../core/design/theme.dart';
 import '../domain/models/app_settings.dart';
 import '../features/streak/streak_popup.dart';
+import 'mac_menus.dart';
 import 'router.dart';
 
 class GitaApp extends ConsumerStatefulWidget {
@@ -41,6 +43,8 @@ class _GitaAppState extends ConsumerState<GitaApp> with WidgetsBindingObserver {
       ref.read(quickActionsProvider);
       // iPhone search: every verse (PRD_v14 section 6).
       ref.read(spotlightProvider);
+      // Mac menu bar, notch panel, shortcut and Handoff (PRD_v18).
+      ref.read(macSyncProvider);
       _startReminders().ignore();
       // Starts listening to the store (pending purchases complete here) and
       // re-checks the Sadhak plan. Offline keeps the cached state.
@@ -110,8 +114,11 @@ class _GitaAppState extends ConsumerState<GitaApp> with WidgetsBindingObserver {
       themeAnimationDuration: const Duration(milliseconds: 240),
       routerConfig: router,
       // Above every route, so the popup also shows over the purport page.
-      builder: (context, child) =>
-          StreakPopupHost(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => MacMenus(
+        child: MacTitleBarInset(
+          child: StreakPopupHost(child: child ?? const SizedBox.shrink()),
+        ),
+      ),
     );
   }
 }

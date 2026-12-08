@@ -96,29 +96,7 @@ class _PlanBannersState extends ConsumerState<PlanBanners> {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final sadhak = ref.watch(isPremiumProvider);
-    final shravan =
-        ref.watch(shravanEntitlementProvider) == Entitlement.premium;
-    final banners = <Widget>[
-      _Banner(
-        key: PlanBanners.sadhakKey,
-        image: BannerAssets.sadhak,
-        semanticLabel: sadhak
-            ? 'Sadhak. Study. Reflect. Open the shloka trainer.'
-            : 'Sadhak. Study. Reflect. See the Sadhak plan.',
-        onTap: () => sadhak ? openTrainerHome(context) : openPaywall(context),
-      ),
-      if (AudioConfig.enabled)
-        _Banner(
-          key: PlanBanners.shravanKey,
-          image: BannerAssets.shravan,
-          semanticLabel: shravan
-              ? 'Shravan. Listen to the Gita. Open Listen.'
-              : 'Shravan. Listen to the Gita. See the Shravan plan.',
-          onTap: () =>
-              shravan ? context.go('/listen') : openShravanPaywall(context),
-        ),
-    ];
+    final banners = planBanners(context, ref);
     return Column(
       children: [
         LayoutBuilder(
@@ -169,6 +147,74 @@ class _PlanBannersState extends ConsumerState<PlanBanners> {
               ],
             ),
           ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The Sadhak and Shravan banners (the owner's artwork), as tappable cards.
+List<Widget> planBanners(BuildContext context, WidgetRef ref) {
+  final sadhak = ref.watch(isPremiumProvider);
+  final shravan = ref.watch(shravanEntitlementProvider) == Entitlement.premium;
+  return <Widget>[
+    _Banner(
+      key: PlanBanners.sadhakKey,
+      image: BannerAssets.sadhak,
+      semanticLabel: sadhak
+          ? 'Sadhak. Study. Reflect. Open the shloka trainer.'
+          : 'Sadhak. Study. Reflect. See the Sadhak plan.',
+      onTap: () => sadhak ? openTrainerHome(context) : openPaywall(context),
+    ),
+    if (AudioConfig.enabled)
+      _Banner(
+        key: PlanBanners.shravanKey,
+        image: BannerAssets.shravan,
+        semanticLabel: shravan
+            ? 'Shravan. Listen to the Gita. Open Listen.'
+            : 'Shravan. Listen to the Gita. See the Shravan plan.',
+        onTap: () =>
+            shravan ? context.go('/listen') : openShravanPaywall(context),
+      ),
+  ];
+}
+
+/// Desktop (PRD_v18): the banners side by side across the page.
+class PlanBannerRow extends ConsumerWidget {
+  const PlanBannerRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final banners = planBanners(context, ref);
+    return Row(
+      children: [
+        for (var i = 0; i < banners.length; i++) ...[
+          if (i > 0) const SizedBox(width: Space.s16),
+          Expanded(
+            child: AspectRatio(
+              aspectRatio: BannerMetrics.aspect,
+              child: banners[i],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Desktop (the Mac app, PRD_v18): the banners as whole cards stacked in a
+/// column, no carousel and no cut-off neighbours.
+class PlanBannerColumn extends ConsumerWidget {
+  const PlanBannerColumn({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final banners = planBanners(context, ref);
+    return Column(
+      children: [
+        for (var i = 0; i < banners.length; i++) ...[
+          if (i > 0) const SizedBox(height: Space.s16),
+          AspectRatio(aspectRatio: BannerMetrics.aspect, child: banners[i]),
         ],
       ],
     );
@@ -316,17 +362,83 @@ class FeelingCards extends ConsumerWidget {
   }
 }
 
+/// Desktop (PRD_v18): the feeling cards in one row across the page.
+class FeelingGrid extends ConsumerWidget {
+  const FeelingGrid({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = AppColors.of(context);
+    final ui = UiStyles(c);
+    final lang = ref.watch(languageProvider);
+    final themes = ref.watch(themesProvider).value ?? const [];
+    final items = [
+      for (final f in homeFeelings)
+        if (themes.where((t) => t.id == f.themeId).firstOrNull case final t?)
+          (feeling: f, query: t.title.of(lang), hindi: lang == 'hi'),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Find a verse for',
+                style: ui.label(size: 17).copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            TextButton(
+              onPressed: () => openSearch(context),
+              child: const Text('See all'),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.s8),
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: FeelingMetrics.maxTextScale,
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const SizedBox(width: Space.s12),
+                Expanded(
+                  child: SizedBox(
+                    height: FeelingMetrics.height,
+                    child: _FeelingCard(
+                      word: items[i].hindi
+                          ? items[i].query
+                          : items[i].feeling.word,
+                      art: items[i].feeling.art,
+                      onTap: () => openSearch(context, query: items[i].query),
+                      expand: true,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// A wide card: the 3D icon on the left, the word below it.
 class _FeelingCard extends StatelessWidget {
   const _FeelingCard({
     required this.word,
     required this.art,
     required this.onTap,
+    this.expand = false,
   });
 
   final String word;
   final String art;
   final VoidCallback onTap;
+
+  /// Fills its slot (desktop row) instead of the fixed phone width.
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -337,7 +449,7 @@ class _FeelingCard extends StatelessWidget {
       radius: Radii.card,
       semanticLabel: 'Verses for $word',
       child: Container(
-        width: FeelingMetrics.width,
+        width: expand ? double.infinity : FeelingMetrics.width,
         padding: const EdgeInsets.all(Space.s12),
         decoration: BoxDecoration(
           color: c.surface,

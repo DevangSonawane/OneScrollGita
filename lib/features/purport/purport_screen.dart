@@ -23,9 +23,14 @@ import '../common/save_toggle_button.dart';
 
 /// Purport page (PRD 5.6): a quiet typeset book page.
 class PurportScreen extends ConsumerWidget {
-  const PurportScreen({super.key, required this.verseId});
+  const PurportScreen({super.key, required this.verseId, this.onClose});
 
   final String verseId;
+
+  /// Set when the purport sits beside the verse (wide Mac windows,
+  /// PRD_v18): closes the panel instead of going back, and the verse text
+  /// is not repeated (it is on the left).
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,9 +40,9 @@ class PurportScreen extends ConsumerWidget {
         AsyncData(value: final e?) when e.hasPurport => QualifyingRead(
           verseId: e.id,
           dwell: ReadRule.readerDwell,
-          child: _PurportBody(entry: e),
+          child: _PurportBody(entry: e, onClose: onClose),
         ),
-        AsyncData() => const _NoPurport(),
+        AsyncData() => _NoPurport(onClose: onClose),
         AsyncError(:final error) => LoadError(
           error: error,
           onRetry: () => ref.invalidate(entryProvider(verseId)),
@@ -49,7 +54,9 @@ class PurportScreen extends ConsumerWidget {
 }
 
 class _NoPurport extends StatelessWidget {
-  const _NoPurport();
+  const _NoPurport({this.onClose});
+
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -62,8 +69,8 @@ class _NoPurport extends StatelessWidget {
             Text('This verse has no purport', style: ui.emptyTitle),
             const SizedBox(height: Space.s16),
             TextButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: const Text('Back'),
+              onPressed: onClose ?? () => Navigator.of(context).maybePop(),
+              child: Text(onClose == null ? 'Back' : 'Close'),
             ),
           ],
         ),
@@ -73,9 +80,10 @@ class _NoPurport extends StatelessWidget {
 }
 
 class _PurportBody extends ConsumerStatefulWidget {
-  const _PurportBody({required this.entry});
+  const _PurportBody({required this.entry, this.onClose});
 
   final VerseEntry entry;
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<_PurportBody> createState() => _PurportBodyState();
@@ -119,6 +127,8 @@ class _PurportBodyState extends ConsumerState<_PurportBody> {
     final purportLang = purport.isEnglishFallback ? 'en' : lang;
     final top = MediaQuery.paddingOf(context).top;
     final motion = Motion.of(context);
+    final side = widget.onClose != null;
+    void back() => side ? widget.onClose!() : Navigator.of(context).maybePop();
 
     Widget pad(Widget child, {double bottom = 0}) => SliverToBoxAdapter(
       child: ContentWidth(
@@ -152,11 +162,13 @@ class _PurportBodyState extends ConsumerState<_PurportBody> {
                 Text('BHAGAVAD-GITA ${e.label}', style: ui.overline),
                 bottom: Space.s24,
               ),
-              pad(
-                VerseTextBlock(entry: e, gap: Space.s24),
-                bottom: Space.s32,
-              ),
-              pad(const Divider(), bottom: Space.s24),
+              if (!side) ...[
+                pad(
+                  VerseTextBlock(entry: e, gap: Space.s24),
+                  bottom: Space.s32,
+                ),
+                pad(const Divider(), bottom: Space.s24),
+              ],
               pad(
                 Semantics(
                   header: true,
@@ -195,8 +207,8 @@ class _PurportBodyState extends ConsumerState<_PurportBody> {
                   padding: const EdgeInsets.only(top: Space.s24),
                   child: Center(
                     child: FilledButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      child: const Text('Back to verse'),
+                      onPressed: back,
+                      child: Text(side ? 'Close purport' : 'Back to verse'),
                     ),
                   ),
                 ),
@@ -234,7 +246,7 @@ class _PurportBodyState extends ConsumerState<_PurportBody> {
               builder: (barContext) {
                 final saved = ref.watch(savedStateProvider(e.id));
                 return NativeNavBar(
-                  onBack: () => Navigator.of(context).maybePop(),
+                  onBack: back,
                   items: [
                     NativeNavBarItem(
                       id: 'favourite',
@@ -292,9 +304,9 @@ class _PurportBodyState extends ConsumerState<_PurportBody> {
                 child: Row(
                   children: [
                     GlassIconButton(
-                      icon: LucideIcons.chevron_left,
-                      semanticLabel: 'Back',
-                      onTap: () => Navigator.of(context).maybePop(),
+                      icon: side ? LucideIcons.x : LucideIcons.chevron_left,
+                      semanticLabel: side ? 'Close purport' : 'Back',
+                      onTap: back,
                     ),
                     const Spacer(),
                     GlassShape(

@@ -21,6 +21,7 @@ import '../common/common_widgets.dart';
 import '../premium/paywall_screen.dart';
 import 'feelings.dart';
 import 'listen_widgets.dart';
+import '../../app/desktop_layout.dart';
 
 /// One chapter as the deck and the tiles show it.
 typedef _ChapterItem = ({int chapter, String title, int verses});
@@ -92,6 +93,58 @@ class _ListenLibraryScreenState extends ConsumerState<ListenLibraryScreen> {
         for (final ch in index.chapters)
           (chapter: ch.number, title: ch.title(lang), verses: ch.verseCount),
     ];
+
+    final resumeInfo = place == null || placeRef == null
+        ? null
+        : (
+            chapter: place.chapter,
+            label: formatLabel(
+              placeRef.chapter,
+              placeRef.verseStart,
+              placeRef.verseEnd,
+            ),
+          );
+    void onPlay(int chapter, {bool resume = false}) =>
+        _play(context, ref, chapter, verseId: resume ? place?.verseId : null);
+
+    if (useSidebar(context)) {
+      // The Mac (PRD_v18 section 3): every chapter as a cover in a grid,
+      // like albums, then the feelings.
+      return _LockTaps(
+        notifier: _lockTap,
+        child: Scaffold(
+          body: ListView(
+            padding: EdgeInsets.only(top: top, bottom: Space.s48),
+            children: [
+              DesktopPage(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _Header(),
+                    if (ref.read(audioCatalogProvider).isPlaceholder)
+                      const _PreviewNote(),
+                    if (items.isNotEmpty)
+                      _ChapterGrid(
+                        items: items,
+                        resume: resumeInfo,
+                        onPlay: onPlay,
+                      ),
+                    _SectionHeader(
+                      title: 'Listen what you feel',
+                      onMore: () => context.push('/listen/feelings'),
+                    ),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: ListenMetrics.maxTextScale,
+                      child: const FeelingRow(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return _LockTaps(
       notifier: _lockTap,
@@ -246,6 +299,61 @@ class _ChapterDeckState extends State<_ChapterDeck> {
           ),
         );
       },
+    );
+  }
+}
+
+/// The Mac: all chapters as covers in a grid that fills the page width.
+class _ChapterGrid extends StatelessWidget {
+  const _ChapterGrid({
+    required this.items,
+    required this.resume,
+    required this.onPlay,
+  });
+
+  final List<_ChapterItem> items;
+  final ({int chapter, String label})? resume;
+  final void Function(int chapter, {bool resume}) onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.readingSide,
+        Space.s8,
+        Space.readingSide,
+        0,
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final columns = math.max(
+            2,
+            ((box.maxWidth + ListenMetrics.cardGap) /
+                    (ListenMetrics.gridTileWidth + ListenMetrics.cardGap))
+                .floor(),
+          );
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: items.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisSpacing: ListenMetrics.cardGap,
+              crossAxisSpacing: ListenMetrics.cardGap,
+              childAspectRatio: 1 / ListenMetrics.deckAspect,
+            ),
+            itemBuilder: (context, i) {
+              final item = items[i];
+              final r = resume?.chapter == item.chapter ? resume!.label : null;
+              return _DeckCard(
+                item: item,
+                resume: r,
+                onTap: () => onPlay(item.chapter, resume: r != null),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

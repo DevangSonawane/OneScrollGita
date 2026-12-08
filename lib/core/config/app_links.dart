@@ -1,6 +1,6 @@
-import 'package:flutter/foundation.dart';
 
 import '../../domain/verse_navigation.dart';
+import '../utils/apple_platform.dart';
 
 /// Shareable verse links (PRD_v16): `https://onescrollgita.asynk.in/v/2.47`.
 ///
@@ -52,9 +52,9 @@ abstract final class AppLinks {
 
   /// Terms of use (EULA) and privacy policy, shown on the Sadhak paywall.
   /// The App Store requires both for subscriptions. iOS uses Apple's
-  /// standard EULA; Android has no terms page yet, so the link is hidden there.
-  static String get termsUrl =>
-      defaultTargetPlatform == TargetPlatform.iOS ? appleStandardEulaUrl : '';
+  /// standard EULA (iPhone and Mac); Android has no terms page yet, so the
+  /// link is hidden there.
+  static String get termsUrl => isApplePlatform ? appleStandardEulaUrl : '';
 
   static const privacyUrl = 'https://onescrollgita.asynk.in/privacy';
 }

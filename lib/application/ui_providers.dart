@@ -121,3 +121,19 @@ class GlassFrameGuard extends Notifier<bool> {
     }
   }
 }
+
+/// The purport shown beside the page in wide windows (the Mac app,
+/// PRD_v18 section 3): the verse moves left and its purport opens on the
+/// right. Null when closed. Phones push the purport page instead.
+final sidePurportProvider = NotifierProvider<SidePurportNotifier, String?>(
+  SidePurportNotifier.new,
+);
+
+class SidePurportNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void open(String verseId) => state = verseId;
+
+  void close() => state = null;
+}

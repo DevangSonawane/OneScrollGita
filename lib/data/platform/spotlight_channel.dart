@@ -53,6 +53,19 @@ class SpotlightChannel {
     }
   }
 
+  /// The verse being read, offered to the user's Mac through Handoff
+  /// (PRD_v18 section 7). Only the id leaves the app.
+  Future<void> reading(String? verseId) async {
+    if (!_ios) return;
+    try {
+      await _channel.invokeMethod<void>('reading', verseId);
+    } on MissingPluginException {
+      // Older app build without the bridge.
+    } on PlatformException {
+      // Handoff unavailable: nothing to do.
+    }
+  }
+
   /// The verse whose Spotlight result launched the app, if any (read once).
   Future<String?> takeInitialVerse() async {
     if (!_ios) return null;

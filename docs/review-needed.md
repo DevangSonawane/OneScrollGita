@@ -305,3 +305,13 @@ Users reported not getting reminders. Code fixes: reminder channels are now high
 | Old journey removed | git history (welcome_screen.dart, kurukshetra_journey.dart and its parts) | The Kurukshetra film, "What brings you here?", the first verse read and the Day 1 flame are gone from first launch. `assets/journey/` and the first-launch sounds are still bundled but unused; they can be dropped to make the app smaller. |
 - iOS 1.1.3 What's New (English and Hindi), entered in App Store Connect 2026-12-01. reviewed: false.
 - iOS 1.1.4 What's New (English and Hindi, Gita Jayanti + Hindi language + honest-rating line) and new English keywords, saved in App Store Connect 2026-12-03. Text in store/ios-free-growth-2026-12-03.md. reviewed: false.
+
+## v18: Mac app (draft spec, nothing built)
+
+| Item | Where | What to check |
+| --- | --- | --- |
+| Mac App Store listing | `store/` (when drafted) | Description, keywords and screenshots for the Mac. reviewed: false. |
+| Notch panel and App Review | `docs/PRD_v18.md` section 4 | Decide if the notch panel is worth the review risk; v18 can ship without it. |
+| Mac labels | `macos/Runner/Mac/MacBridge.swift` (`MacStrings`), `lib/features/mac/mac_settings_screen.dart`, `lib/app/mac_menus.dart` | Menu bar, notch, sidebar, Settings → Mac and menu wording. English only. reviewed: false. |
+| Mac Profile subtitle | `lib/features/profile/profile_screen.dart` | "Saved on this Mac only" on the Mac Profile. reviewed: false. |
+| Mac signing | Apple developer account | Add the macOS platform to the `com.onescrollgita.app` App ID (Sign in with Apple, App Group) so a signed Mac build can use Apple sign-in, the App Group and purchases. |

@@ -16,8 +16,37 @@ import '../../core/design/typography.dart';
 void openInReader(BuildContext context, String verseId) =>
     context.go('/gita?verse=${Uri.encodeQueryComponent(verseId)}');
 
-void openPurport(BuildContext context, String verseId) =>
-    context.push('/purport/${Uri.encodeComponent(verseId)}');
+/// Phones: the purport page. Wide Mac windows: the purport opens beside the
+/// verse (PRD_v18 section 3).
+void openPurport(BuildContext context, String verseId) {
+  if (splitPurportAvailable(context)) {
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(sidePurportProvider.notifier).open(verseId);
+    return;
+  }
+  context.push('/purport/${Uri.encodeComponent(verseId)}');
+}
+
+/// True when the window is wide enough for verse and purport side by side.
+/// Set by the wide shell layout for the page inside it.
+bool splitPurportAvailable(BuildContext context) =>
+    SplitScope.maybeOf(context) ?? false;
+
+/// Marks the pages inside the wide shell that may open the purport beside
+/// them.
+class SplitScope extends InheritedWidget {
+  const SplitScope({super.key, required this.enabled, required super.child});
+
+  final bool enabled;
+
+  static bool? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SplitScope>()?.enabled;
+
+  @override
+  bool updateShouldNotify(SplitScope old) => old.enabled != enabled;
+}
 
 void openSearch(BuildContext context, {String? query}) => context.push(
   query == null ? '/search' : '/search?q=${Uri.encodeQueryComponent(query)}',

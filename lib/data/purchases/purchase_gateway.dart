@@ -7,6 +7,7 @@ import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 
 import '../../domain/premium.dart';
+import '../../core/utils/apple_platform.dart';
 
 enum PurchaseOutcome { pending, purchased, restored, cancelled, error }
 
@@ -114,7 +115,7 @@ class StorePurchaseGateway implements PurchaseGateway {
   Future<List<SadhakPlan>> loadPlans() async {
     _listen();
     if (!await _iap.isAvailable()) return const [];
-    final appStore = defaultTargetPlatform == TargetPlatform.iOS;
+    final appStore = isApplePlatform;
     final res = await _iap.queryProductDetails({
       for (final p in Package.values) ...p.forStore(appStore: appStore),
     });

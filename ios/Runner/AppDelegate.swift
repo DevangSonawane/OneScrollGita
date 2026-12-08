@@ -439,6 +439,9 @@ final class SpotlightPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
       flutterReady = true
       result(pending)
       pending = nil
+    case "reading":
+      advertise(verseId: call.arguments as? String)
+      result(nil)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -465,8 +468,34 @@ final class SpotlightPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
   }
 
   private func verseId(_ activity: NSUserActivity) -> String? {
+    if activity.activityType == Self.readingActivity {
+      // Handoff from the Mac app (PRD_v18 section 7).
+      return activity.userInfo?["verseId"] as? String
+    }
     guard activity.activityType == CSSearchableItemActionType else { return nil }
     return activity.userInfo?[CSSearchableItemActivityIdentifier] as? String
+  }
+
+  // Handoff (PRD_v18 section 7): the verse being read, offered to the
+  // user's Mac. Only the verse id travels, through Apple's Handoff.
+  static let readingActivity = "com.onescrollgita.app.reading"
+  private var activity: NSUserActivity?
+
+  private func advertise(verseId: String?) {
+    guard let id = verseId, !id.isEmpty else {
+      activity?.invalidate()
+      activity = nil
+      return
+    }
+    let a = activity ?? NSUserActivity(activityType: Self.readingActivity)
+    a.title = "Bhagavad-gītā"
+    a.userInfo = ["verseId": id]
+    a.isEligibleForHandoff = true
+    a.isEligibleForSearch = false
+    a.isEligibleForPublicIndexing = false
+    a.needsSave = true
+    a.becomeCurrent()
+    activity = a
   }
 
   private func deliver(_ id: String) {

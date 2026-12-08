@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/auth_config.dart';
 import '../../domain/auth.dart';
+import '../../core/utils/apple_platform.dart';
 
 /// The only code that talks to Supabase (PRD_v9). Everything else goes
 /// through this.
@@ -96,7 +97,7 @@ class SupabaseAuthGateway implements AuthGateway {
 
   @override
   List<SignInMethod> get methods => signInMethodsFor(
-    iOS: defaultTargetPlatform == TargetPlatform.iOS,
+    iOS: isApplePlatform,
     appleOnAndroid: AuthConfig.appleOnAndroid,
   );
 
@@ -112,7 +113,7 @@ class SupabaseAuthGateway implements AuthGateway {
     try {
       return switch (method) {
         SignInMethod.apple =>
-          defaultTargetPlatform == TargetPlatform.iOS
+          isApplePlatform
               ? await _signInWithApple()
               : await _signInWithAppleWeb(),
         SignInMethod.google => await _signInWithGoogle(),
@@ -259,9 +260,7 @@ class SupabaseAuthGateway implements AuthGateway {
       final rawNonce = _auth.generateRawNonce();
       await google.initialize(
         nonce: sha256.convert(utf8.encode(rawNonce)).toString(),
-        clientId:
-            defaultTargetPlatform == TargetPlatform.iOS &&
-                AuthConfig.googleIosClientId.isNotEmpty
+        clientId: isApplePlatform && AuthConfig.googleIosClientId.isNotEmpty
             ? AuthConfig.googleIosClientId
             : null,
         serverClientId: AuthConfig.googleWebClientId.isEmpty

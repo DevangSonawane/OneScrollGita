@@ -9,6 +9,7 @@ import '../domain/premium.dart';
 import 'auth_providers.dart';
 import 'core_providers.dart';
 import '../core/config/build_flags.dart';
+import '../core/utils/apple_platform.dart';
 
 /// The store connection. Debug builds fall back to demo prices when the
 /// store has no products yet. Overridden in tests.
@@ -92,9 +93,9 @@ class EntitlementNotifier extends Notifier<Entitlement> {
         .recordPurchase(
           PurchaseRecord(
             productId: u.productId,
-            platform: defaultTargetPlatform == TargetPlatform.iOS
-                ? 'ios'
-                : 'android',
+            // 'ios' means the App Store: Mac purchases are the same
+            // App Store transactions (Universal Purchase, PRD_v18).
+            platform: isApplePlatform ? 'ios' : 'android',
             transactionId: u.transactionId,
             purchaseToken: u.purchaseToken,
           ),

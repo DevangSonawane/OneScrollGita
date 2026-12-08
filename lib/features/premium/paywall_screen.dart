@@ -15,6 +15,7 @@ import '../../domain/premium.dart';
 import '../../domain/shravan.dart';
 import 'figure_art.dart';
 import 'sadhak_art.dart';
+import '../../core/utils/apple_platform.dart';
 
 /// Opens the Sadhak paywall, optionally explaining which locked feature led
 /// here. Never opened on launch or on a timer (PRD_v3 section 3).
@@ -919,8 +920,8 @@ class _TermsAndLinks extends ConsumerWidget {
       paywallControllerProvider(_offerOf(context).package).notifier,
     );
     final plan = state.selected;
-    final ios = Theme.of(context).platform == TargetPlatform.iOS;
-    final store = ios ? 'your App Store settings' : 'Google Play';
+    final apple = isApplePlatform;
+    final store = apple ? 'your App Store settings' : 'Google Play';
     final terms = plan == null
         ? ''
         : plan.kind == PlanKind.yearly && plan.trial != null

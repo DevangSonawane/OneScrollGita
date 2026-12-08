@@ -27,6 +27,13 @@ final spotlightProvider = Provider<void>((ref) {
   final sub = channel.opens.listen(open);
   ref.onDispose(sub.cancel);
   unawaited(channel.takeInitialVerse().then(open));
+  // Handoff to the Mac (PRD_v18): a verse opened from the Mac arrives as an
+  // `open` above.
+  ref.listen(
+    settingsProvider.select((s) => s.lastVerseId),
+    (_, id) => channel.reading(id),
+    fireImmediately: true,
+  );
 
   Future<void> index() async {
     try {

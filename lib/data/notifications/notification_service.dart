@@ -227,6 +227,11 @@ class LocalNotificationService implements NotificationService {
           requestSoundPermission: false,
           requestBadgePermission: false,
         ),
+        macOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestSoundPermission: false,
+          requestBadgePermission: false,
+        ),
       ),
       onDidReceiveNotificationResponse: (r) => _taps.add(r.payload ?? ''),
     );
@@ -265,6 +270,11 @@ class LocalNotificationService implements NotificationService {
         IOSFlutterLocalNotificationsPlugin
       >();
 
+  MacOSFlutterLocalNotificationsPlugin? get _mac => _plugin
+      .resolvePlatformSpecificImplementation<
+        MacOSFlutterLocalNotificationsPlugin
+      >();
+
   @override
   Future<String?> launchPayload() async {
     final d = await _plugin.getNotificationAppLaunchDetails();
@@ -280,6 +290,9 @@ class LocalNotificationService implements NotificationService {
     if (_ios != null) {
       return (await _ios!.checkPermissions())?.isEnabled ?? false;
     }
+    if (_mac != null) {
+      return (await _mac!.checkPermissions())?.isEnabled ?? false;
+    }
     return false;
   }
 
@@ -290,6 +303,9 @@ class LocalNotificationService implements NotificationService {
     }
     if (_ios != null) {
       return await _ios!.requestPermissions(alert: true, sound: true) ?? false;
+    }
+    if (_mac != null) {
+      return await _mac!.requestPermissions(alert: true, sound: true) ?? false;
     }
     return false;
   }
@@ -402,6 +418,12 @@ class LocalNotificationService implements NotificationService {
           styleInformation: BigTextStyleInformation(r.body),
         ),
         iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBanner: true,
+          presentList: true,
+          presentSound: true,
+        ),
+        macOS: const DarwinNotificationDetails(
           presentAlert: true,
           presentBanner: true,
           presentList: true,

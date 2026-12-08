@@ -39,7 +39,10 @@ import '../features/reminders/reminders_screen.dart';
 import '../features/search/search_screen.dart';
 import '../features/summary/summary_screen.dart';
 import '../features/specimen/specimen_screen.dart';
+import 'desktop_layout.dart';
 import 'shell.dart';
+import '../core/utils/apple_platform.dart';
+import '../features/mac/mac_settings_screen.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -132,11 +135,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/welcome',
         pageBuilder: (context, state) =>
-            _fadePage(state, const WelcomeScreen()),
+            _fadePage(state, const MacPageFrame(child: WelcomeScreen())),
       ),
       GoRoute(
         path: '/signup',
-        pageBuilder: (context, state) => _fadePage(state, const SignUpScreen()),
+        pageBuilder: (context, state) =>
+            _fadePage(state, const MacPageFrame(child: SignUpScreen())),
       ),
       StatefulShellRoute.indexedStack(
         pageBuilder: (context, state, shell) =>
@@ -218,6 +222,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                       path: 'account',
                       pageBuilder: (context, state) =>
                           _platformPage(state, const AccountScreen()),
+                    ),
+                  if (isMacOS)
+                    GoRoute(
+                      path: 'mac',
+                      pageBuilder: (context, state) =>
+                          _platformPage(state, const MacSettingsScreen()),
                     ),
                   GoRoute(
                     path: 'about',
@@ -380,7 +390,10 @@ Page<void> _platformPage(GoRouterState state, Widget child) =>
 
 /// The player rises from the bottom like a card over the page (see-through
 /// route, so the page shows behind it while it is pulled down).
-Page<void> _playerPage(GoRouterState state, Widget child) =>
+Page<void> _playerPage(GoRouterState state, Widget page) =>
+    _playerPageInner(state, MacPageFrame(child: page));
+
+Page<void> _playerPageInner(GoRouterState state, Widget child) =>
     CustomTransitionPage(
       key: state.pageKey,
       opaque: false,
@@ -408,7 +421,10 @@ Page<void> _playerPage(GoRouterState state, Widget child) =>
 /// Pushed pages. iOS: the native page route, so a swipe from the left edge
 /// goes back with the page following the finger (PRD_v6 section 4).
 /// Elsewhere: fade with a 16 px rise (fade only under reduced motion).
-Page<void> _risePage(GoRouterState state, Widget child) =>
+Page<void> _risePage(GoRouterState state, Widget page) =>
+    _risePageInner(state, MacPageFrame(child: page));
+
+Page<void> _risePageInner(GoRouterState state, Widget child) =>
     defaultTargetPlatform == TargetPlatform.iOS
     ? CupertinoPage<void>(key: state.pageKey, child: child)
     : _riseTransitionPage(state, child);

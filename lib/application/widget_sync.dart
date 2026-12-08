@@ -33,9 +33,12 @@ const streakControlKind = 'com.onescrollgita.app.control.streak';
 /// (the next [dailyDays] days, so it changes at midnight without the app)
 /// and the recently read verses.
 final widgetSyncProvider = Provider<void>((ref) {
+  // The Mac (PRD_v18) answers home_widget's channel itself
+  // (macos/Runner/Mac/WidgetStore.swift) for its widgets, menu bar and notch.
   if (kIsWeb ||
       (defaultTargetPlatform != TargetPlatform.android &&
-          defaultTargetPlatform != TargetPlatform.iOS)) {
+          defaultTargetPlatform != TargetPlatform.iOS &&
+          defaultTargetPlatform != TargetPlatform.macOS)) {
     return;
   }
   final sync = _WidgetSync(ref);

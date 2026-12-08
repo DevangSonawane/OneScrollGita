@@ -679,6 +679,10 @@ abstract final class ListenMetrics {
   static const deckMaxWidth = 280.0;
   static const deckAspect = 1.3;
 
+  /// The Mac's chapter grid: the smallest a cover gets before a column
+  /// drops.
+  static const gridTileWidth = 200.0;
+
   /// Space between the chapter cards in their sideways row.
   static const cardGap = 16.0;
 
@@ -843,4 +847,53 @@ abstract final class JourneyTokens {
   /// The dark veil over the blurred ambience around the film.
   static const ambientTop = Color(0x8C0A0610);
   static const ambientBottom = Color(0xD90A0610);
+}
+
+/// Wide windows (the Mac app, PRD_v18 section 3).
+abstract final class DesktopMetrics {
+  /// From this window width the tabs move into a sidebar.
+  static const sidebarBreakpoint = 900.0;
+  static const sidebarWidth = 232.0;
+
+  /// Content next to the sidebar keeps a phone-like reading width, centred.
+  static const contentMaxWidth = 720.0;
+
+  /// Desktop tab pages (Home, Profile, Listen): widest content, side
+  /// padding and the gap between columns.
+  static const pageMaxWidth = 1160.0;
+  static const pagePadding = 40.0;
+  static const columnGap = 28.0;
+
+  /// Below this content width desktop columns stack.
+  static const twoColumnMinWidth = 820.0;
+
+  /// Today's verse on the desktop Home: a larger shloka.
+  static const heroShlokaScale = 1.25;
+
+  /// Pages over the whole window (search, player, paywall) on the Mac.
+  static const pageFrameWidth = 760.0;
+
+  /// Room for the Mac's traffic lights above the sidebar items.
+  static const titleBarHeight = 52.0;
+
+  /// Top padding for pages under the native toolbar (unified style).
+  static const titleBarInset = 52.0;
+  static const itemHeight = 48.0;
+  static const itemIcon = 18.0;
+
+  /// Smallest window the Mac app allows.
+  static const minWindowWidth = 420.0;
+  static const minWindowHeight = 600.0;
+}
+
+/// The purport beside the verse in wide windows (PRD_v18 section 3).
+abstract final class SplitMetrics {
+  /// Content area (next to the sidebar) needed for verse and purport side
+  /// by side; narrower windows open the purport as a page.
+  static const minContentWidth = 980.0;
+
+  /// The verse column's share of the content area while the purport is open.
+  static const readerFraction = 0.44;
+  static const readerMinWidth = 420.0;
+  static const readerMaxWidth = 600.0;
 }

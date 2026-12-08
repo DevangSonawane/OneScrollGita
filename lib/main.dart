@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'app/router.dart';
+import 'application/mac_providers.dart';
 import 'application/core_providers.dart';
 import 'application/library_providers.dart';
 import 'application/reminder_providers.dart';
@@ -23,11 +24,13 @@ import 'core/design/glass.dart' show fullGlassSupported;
 import 'data/auth/auth_gateway.dart';
 import 'data/settings/settings_repository.dart';
 import 'data/notifications/notification_service.dart';
+import 'data/settings/mac_prefs_repository.dart';
 import 'data/user/activity_repository.dart';
 import 'data/user/database.dart';
 import 'data/user/study_repository.dart';
 import 'data/user/user_data_repository.dart';
 import 'domain/verse_navigation.dart';
+import 'core/utils/apple_platform.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,8 +39,7 @@ Future<void> main() async {
 
   // Shravan: lock-screen controls and background play (PRD_v4).
   if (AudioConfig.baseUrl.isNotEmpty &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS)) {
+      (defaultTargetPlatform == TargetPlatform.android || isApplePlatform)) {
     await JustAudioBackground.init(
       androidNotificationChannelId: 'com.onescrollgita.app.shravan',
       androidNotificationChannelName: 'Shravan playback',
@@ -54,11 +56,11 @@ Future<void> main() async {
   final container = ProviderContainer(
     overrides: [
       settingsRepositoryProvider.overrideWithValue(SettingsRepository(prefs)),
+      macPrefsRepositoryProvider.overrideWithValue(MacPrefsRepository(prefs)),
       userDataRepositoryProvider.overrideWithValue(UserDataRepository(db)),
       activityRepositoryProvider.overrideWithValue(ActivityRepository(db)),
       studyRepositoryProvider.overrideWithValue(StudyRepository(db)),
-      if (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS)
+      if (defaultTargetPlatform == TargetPlatform.android || isApplePlatform)
         notificationServiceProvider.overrideWithValue(
           LocalNotificationService(),
         ),

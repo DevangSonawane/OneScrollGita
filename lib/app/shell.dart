@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
@@ -11,7 +14,12 @@ import '../core/design/motion.dart';
 import '../core/design/native_glass.dart';
 import '../core/design/native_tab_bar.dart';
 import '../core/design/tokens.dart';
+import '../features/common/common_widgets.dart' show SplitScope;
 import '../features/listen/listen_widgets.dart';
+import '../features/purport/purport_screen.dart';
+
+import '../application/mac_providers.dart';
+import 'desktop_layout.dart';
 
 /// Branch indexes in the router (never reordered: other code stores them).
 abstract final class TabBranch {
@@ -80,6 +88,7 @@ class AppShell extends ConsumerWidget {
 
   void _onSelect(WidgetRef ref, int branch) {
     ref.read(navBarVisibleProvider.notifier).show();
+    ref.read(sidePurportProvider.notifier).close();
     if (branch == shell.currentIndex) {
       if (branch == TabBranch.gita) return; // reader: does nothing
       ref.read(tabReselectProvider.notifier).reselect(branch);
@@ -107,6 +116,10 @@ class AppShell extends ConsumerWidget {
     final miniInset = audioActive
         ? PlayerMetrics.miniHeight + PlayerMetrics.miniGap
         : 0.0;
+
+    if (useSidebar(context)) {
+      return _wideLayout(context, ref, tabs, shown, audioActive);
+    }
 
     final native = useNativeGlass(context, ref);
     Widget bar;
@@ -223,6 +236,209 @@ class AppShell extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+
+  /// The Mac (PRD_v18 section 3): AppKit's sidebar shows the tabs
+  /// (macos/Runner/Mac/MacSplitViewController.swift); Flutter draws only
+  /// the page.
+  Widget _wideLayout(
+    BuildContext context,
+    WidgetRef ref,
+    List<_Tab> tabs,
+    int shown,
+    bool audioActive,
+  ) {
+    final c = AppColors.of(context);
+    final channel = ref.read(macChannelProvider);
+    final branch = shell.currentIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      channel.setTabs([
+        for (final t in tabs)
+          {
+            'branch': t.branch,
+            'label': t.label,
+            'symbol': t.selectedSymbol ?? t.symbol,
+          },
+      ], branch);
+    });
+    final path = GoRouter.of(context)
+        .routerDelegate
+        .currentConfiguration
+        .uri
+        .path;
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: _MacTabEvents(
+        onTab: (b) => _onSelect(ref, b),
+        child: _WideContent(
+          shell: shell,
+          fullWidth: desktopRootPaths.contains(path),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tabs chosen in the native sidebar, and its player.
+class _MacTabEvents extends ConsumerStatefulWidget {
+  const _MacTabEvents({required this.onTab, required this.child});
+
+  final ValueChanged<int> onTab;
+  final Widget child;
+
+  @override
+  ConsumerState<_MacTabEvents> createState() => _MacTabEventsState();
+}
+
+class _MacTabEventsState extends ConsumerState<_MacTabEvents> {
+  final _subs = <StreamSubscription<Object?>>[];
+
+  @override
+  void initState() {
+    super.initState();
+    final channel = ref.read(macChannelProvider);
+    _subs
+      ..add(channel.tabs.listen((b) => widget.onTab(b)))
+      ..add(
+        channel.nowPlayingTaps.listen((_) {
+          if (mounted) {
+            openNowPlaying(context, ref.read(audioControllerProvider));
+          }
+        }),
+      );
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// The page at a phone-like width, centred; it is given that width as its
+/// screen size so phone layouts stay as designed. When a purport is opened
+/// the page glides to the left and the purport slides in beside it
+/// (PRD_v18 section 3). Esc or the close button puts it back.
+class _WideContent extends ConsumerStatefulWidget {
+  const _WideContent({required this.shell, required this.fullWidth});
+
+  final Widget shell;
+
+  /// Home, Profile and Listen lay themselves out for the whole width.
+  final bool fullWidth;
+
+  @override
+  ConsumerState<_WideContent> createState() => _WideContentState();
+}
+
+class _WideContentState extends ConsumerState<_WideContent> {
+  /// The purport last shown, kept while the panel slides out.
+  String? _shown;
+
+  void _close() => ref.read(sidePurportProvider.notifier).close();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final motion = Motion.of(context);
+    final id = ref.watch(sidePurportProvider);
+    if (id != null) _shown = id;
+    final media = MediaQuery.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final h = constraints.maxHeight;
+        final canSplit = w >= SplitMetrics.minContentWidth;
+        final open = canSplit && id != null;
+        final pageWidth = widget.fullWidth
+            ? w
+            : w.clamp(0.0, DesktopMetrics.contentMaxWidth);
+        final readerWidth = (w * SplitMetrics.readerFraction).clamp(
+          SplitMetrics.readerMinWidth,
+          SplitMetrics.readerMaxWidth,
+        );
+        final leftWidth = open ? readerWidth : pageWidth;
+        final panelWidth = w - readerWidth;
+        // Reduced motion: no glide, only the panel's fade.
+        final move = motion.reduced ? Duration.zero : AppDurations.slow;
+        const curve = AppCurves.position;
+
+        Widget sized(double width, Widget child) => MediaQuery(
+          data: media.copyWith(size: Size(width, h)),
+          child: child,
+        );
+
+        return CallbackShortcuts(
+          bindings: {
+            if (open) const SingleActivator(LogicalKeyboardKey.escape): _close,
+          },
+          child: Stack(
+            children: [
+              AnimatedPositioned(
+                duration: move,
+                curve: curve,
+                left: open ? 0 : (w - pageWidth) / 2,
+                top: 0,
+                bottom: 0,
+                width: leftWidth,
+                child: sized(
+                  leftWidth,
+                  SplitScope(enabled: canSplit, child: widget.shell),
+                ),
+              ),
+              if (canSplit)
+                AnimatedPositioned(
+                  duration: move,
+                  curve: curve,
+                  left: open ? readerWidth : w,
+                  top: 0,
+                  bottom: 0,
+                  width: panelWidth,
+                  child: IgnorePointer(
+                    ignoring: !open,
+                    child: AnimatedOpacity(
+                      opacity: open ? 1 : 0,
+                      duration: motion.reduced
+                          ? AppDurations.fast
+                          : AppDurations.base,
+                      curve: AppCurves.standard,
+                      onEnd: () {
+                        if (!open && mounted) setState(() => _shown = null);
+                      },
+                      child: _shown == null
+                          ? const SizedBox.shrink()
+                          : DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: c.bg,
+                                border: Border(
+                                  left: BorderSide(color: c.hairline),
+                                ),
+                              ),
+                              child: sized(
+                                panelWidth,
+                                AnimatedSwitcher(
+                                  duration: motion.crossFade,
+                                  child: PurportScreen(
+                                    key: ValueKey(_shown),
+                                    verseId: _shown!,
+                                    onClose: _close,
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

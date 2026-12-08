@@ -14,6 +14,7 @@ import '../../domain/read_rule.dart';
 import '../common/common_widgets.dart';
 import '../common/qualifying_read.dart';
 import '../common/save_toggle_button.dart';
+import '../../app/desktop_layout.dart';
 import 'home_extras.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -49,6 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final daily = ref.watch(dailyEntryProvider);
+    if (useSidebar(context)) return _desktop(context, daily);
 
     return Scaffold(
       body: Stack(
@@ -109,32 +111,120 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
+extension on _HomeScreenState {
+  /// The Mac (PRD_v18 section 3): today's verse large on the left, the plan
+  /// banners as whole cards on the right, the feelings across the page.
+  Widget _desktop(BuildContext context, AsyncValue<VerseEntry> daily) {
+    final verse = switch (daily) {
+      AsyncData(:final value) => _DailyVerse(
+        key: ValueKey(value.id),
+        entry: value,
+        hero: true,
+      ),
+      AsyncError(:final error) => LoadError(
+        error: error,
+        onRetry: () => ref.invalidate(dailyEntryProvider),
+      ),
+      _ => const SizedBox(height: 400),
+    };
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          controller: _scroll,
+          slivers: [
+            SliverToBoxAdapter(
+              child: DesktopPage(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const HomeGreeting(),
+                    const SizedBox(height: Space.s16),
+                    _Inset(
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          // Side by side when there is room, else stacked.
+                          if (box.maxWidth < DesktopMetrics.twoColumnMinWidth) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                verse,
+                                const SizedBox(height: Space.s24),
+                                const PlanBannerColumn(),
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 7, child: verse),
+                              const SizedBox(width: DesktopMetrics.columnGap),
+                              const Expanded(
+                                flex: 5,
+                                child: PlanBannerColumn(),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: Space.s32),
+                    const _Inset(child: FeelingGrid()),
+                    const SizedBox(height: Space.s48),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Today's verse as a card (PRD_v7 section 2): the shloka and the
 /// translation, with favourite and bookmark on the left. Tapping the
 /// card opens the verse in its chapter (owner, 2026-12-03).
 class _DailyVerse extends ConsumerWidget {
-  const _DailyVerse({super.key, required this.entry});
+  const _DailyVerse({super.key, required this.entry, this.hero = false});
 
   final VerseEntry entry;
+
+  /// The desktop Home's large card: bigger verse text, a Read button, no
+  /// outer padding (the page sets it).
+  final bool hero;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Any action on today's verse counts it at once.
     void qualify() => ref.read(readTrackerProvider.notifier).qualify(entry.id);
+    Widget big(Widget child) => hero
+        ? MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: _ScaledBy(
+                MediaQuery.textScalerOf(context),
+                DesktopMetrics.heroShlokaScale,
+              ),
+            ),
+            child: child,
+          )
+        : child;
     final blocks = <Widget>[
-      ShlokaView(lines: entry.sanskrit),
+      big(ShlokaView(lines: entry.sanskrit)),
       TranslationView(entry: entry),
     ];
     return QualifyingRead(
       verseId: entry.id,
       dwell: ReadRule.homeDwell,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Space.readingSide,
-          Space.s16,
-          Space.readingSide,
-          0,
-        ),
+        padding: hero
+            ? EdgeInsets.zero
+            : const EdgeInsets.fromLTRB(
+                Space.readingSide,
+                Space.s16,
+                Space.readingSide,
+                0,
+              ),
         child: _HomeCard(
           semanticLabel: 'Open today\'s verse, ${entry.label}, in the Gita',
           onTap: () {
@@ -152,6 +242,16 @@ class _DailyVerse extends ConsumerWidget {
               ],
               Row(
                 children: [
+                  if (hero) ...[
+                    FilledButton(
+                      onPressed: () {
+                        qualify();
+                        openInReader(context, entry.id);
+                      },
+                      child: const Text('Read in the Gita'),
+                    ),
+                    const SizedBox(width: Space.s8),
+                  ],
                   SaveToggleButton(
                     verseId: entry.id,
                     kind: SaveKind.favourite,
@@ -266,4 +366,38 @@ class _EntranceState extends State<_Entrance>
       child: widget.child,
     );
   }
+}
+
+/// [base] times [factor] (the desktop Home's larger shloka).
+class _ScaledBy extends TextScaler {
+  const _ScaledBy(this.base, this.factor);
+
+  final TextScaler base;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  @override
+  double get textScaleFactor => base.scale(1) * factor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ScaledBy && other.base == base && other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(base, factor);
+}
+
+/// Lines desktop cards up with the page title's text.
+class _Inset extends StatelessWidget {
+  const _Inset({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Space.readingSide),
+    child: child,
+  );
 }
