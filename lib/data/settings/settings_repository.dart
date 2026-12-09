@@ -54,6 +54,10 @@ class SettingsRepository {
   /// Shravan: where the listener stopped (`chapter|verseId`).
   static const kLastAudioPlace = 'lastAudioPlace';
 
+  /// Shravan: the translation narration language (`en` or `hi`). Unset
+  /// follows the reading language.
+  static const kAudioLanguage = 'audioLanguage';
+
   /// Debug builds only ("Pretend premium"); ignored in release.
   static const kPretendPremium = 'debugPretendPremium';
 
@@ -69,6 +73,7 @@ class SettingsRepository {
     kLastOpenedDate,
     kTrainerScript,
     kLastAudioPlace,
+    kAudioLanguage,
   ];
 
   AppSettings load() {
@@ -187,6 +192,11 @@ class SettingsRepository {
 
   Future<void> setLastAudioPlace(String v) =>
       _prefs.setString(kLastAudioPlace, v);
+
+  String? get audioLanguage => _get<String>(kAudioLanguage);
+
+  Future<void> setAudioLanguage(String code) =>
+      _prefs.setString(kAudioLanguage, code);
 
   // Shravan (PRD_v4): its own purchase, same rules as Sadhak.
   static const kShravanCache = 'shravanEntitlementCache';

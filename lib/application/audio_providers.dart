@@ -45,6 +45,13 @@ final chapterLockedProvider = Provider.family<bool, int>(
       ),
 );
 
+/// Whether Hindi narration can be picked: once the host has it (always in
+/// the silent preview, so the menu can be tried).
+final hindiAudioProvider = FutureProvider<bool>((ref) async {
+  final catalog = ref.watch(audioCatalogProvider);
+  return catalog.isPlaceholder || await catalog.hasHindi();
+});
+
 /// A chapter's length and planned download size.
 final chapterAudioInfoProvider =
     FutureProvider.family<({int ms, int bytes}), int>((ref, chapter) async {
@@ -67,6 +74,7 @@ class AudioUiState {
     this.playing = false,
     this.speed = 1,
     this.mode = PlayMode.withTranslation,
+    this.language = AudioLanguage.en,
     this.repeatVerse = false,
     this.sleep,
     this.sleepEndsAt,
@@ -96,6 +104,9 @@ class AudioUiState {
   final bool playing;
   final double speed;
   final PlayMode mode;
+
+  /// The translation narration language (Language in the player menu).
+  final AudioLanguage language;
   final bool repeatVerse;
   final SleepOption? sleep;
   final DateTime? sleepEndsAt;
@@ -159,6 +170,7 @@ class AudioUiState {
     bool? playing,
     double? speed,
     PlayMode? mode,
+    AudioLanguage? language,
     bool? repeatVerse,
     SleepOption? sleep,
     DateTime? sleepEndsAt,
@@ -184,6 +196,7 @@ class AudioUiState {
     playing: playing ?? this.playing,
     speed: speed ?? this.speed,
     mode: mode ?? this.mode,
+    language: language ?? this.language,
     repeatVerse: repeatVerse ?? this.repeatVerse,
     sleep: clearSleep ? null : (sleep ?? this.sleep),
     sleepEndsAt: clearSleep ? null : (sleepEndsAt ?? this.sleepEndsAt),
@@ -222,8 +235,14 @@ class AudioController extends Notifier<AudioUiState> {
       _states?.cancel();
       _events?.cancel();
     });
-    return const AudioUiState();
+    return AudioUiState(language: _savedLanguage());
   }
+
+  /// The listener's choice, else the reading language.
+  AudioLanguage _savedLanguage() => AudioLanguage.fromCode(
+    ref.read(settingsRepositoryProvider).audioLanguage ??
+        ref.read(languageProvider),
+  );
 
   /// Where the listener last stopped.
   AudioPlace? get lastPlace =>
@@ -304,7 +323,9 @@ class AudioController extends Notifier<AudioUiState> {
   Future<ChapterQueue> _queue(int chapter, PlayMode mode) async =>
       buildChapterQueue(
         chapter,
-        await ref.read(audioCatalogProvider).chapter(chapter),
+        await ref
+            .read(audioCatalogProvider)
+            .chapter(chapter, lang: state.language),
         mode: mode,
       );
 
@@ -470,6 +491,25 @@ class AudioController extends Notifier<AudioUiState> {
     final nq = p == null
         ? await _queue(q.chapter, mode)
         : await _playlistQueue(p, mode);
+    final index = verse == null ? 0 : (nq.indexOfVerse(verse) ?? 0);
+    final wasPlaying = state.playing;
+    state = state.copyWith(queue: nq, index: index, offsetMs: 0);
+    await _engine.load(nq.tracks, index: index);
+    if (wasPlaying) await _engine.play();
+  }
+
+  /// Switches the translation narration language and keeps the verse.
+  Future<void> setLanguage(AudioLanguage lang) async {
+    unawaited(ref.read(settingsRepositoryProvider).setAudioLanguage(lang.code));
+    if (lang == state.language) return;
+    final q = state.queue;
+    state = state.copyWith(language: lang);
+    if (q == null || state.kind != AudioKind.chapter) return;
+    final verse = state.track?.verseId;
+    final p = state.playlist;
+    final nq = p == null
+        ? await _queue(q.chapter, state.mode)
+        : await _playlistQueue(p, state.mode);
     final index = verse == null ? 0 : (nq.indexOfVerse(verse) ?? 0);
     final wasPlaying = state.playing;
     state = state.copyWith(queue: nq, index: index, offsetMs: 0);
@@ -661,7 +701,9 @@ class VersePreview extends Notifier<VersePreviewState> {
       final chapter = chapterOfId(previewVerseId)!;
       final queue = buildChapterQueue(
         chapter,
-        await ref.read(audioCatalogProvider).chapter(chapter),
+        await ref
+            .read(audioCatalogProvider)
+            .chapter(chapter, lang: ref.read(audioControllerProvider).language),
         mode: PlayMode.withTranslation,
       );
       final tracks = [

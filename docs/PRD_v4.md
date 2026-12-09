@@ -239,3 +239,18 @@ headset control for free.
 ### V4-7: QA on real phones
 - [ ] Screen off, Bluetooth, calls interrupting, Dynamic Island, low storage,
       airplane mode after download.
+
+### V4-8: Hindi translation narration (owner, 2026-12-09)
+- [x] Language in the player's "More options" menu: English or हिन्दी · Hindi.
+      Changes only the translation narration (the Sanskrit recitation is the
+      same) and the translation line the player shows. Saved on the phone;
+      until picked it follows the reading language. Hindi shows "Coming soon"
+      until the host's manifest has an `hi` section.
+- [x] Recordings: the owner's "Gita Hindi" set (per-verse clips, each
+      checked by the owner's verification reports), sorted into dataset ids
+      by `tool/audio/match_hindi.py` → `chNN/<id>.hi.m4a` (96 kb/s AAC,
+      loudness-normalised). 653 files cover all 657 entries (17.8-10, 18.13-14
+      and 18.36-37 are one recording each, played at the first verse).
+- [x] Manifest: `tool/audio/add_hindi_manifest.py` adds `"hi"` beside `"en"`
+      in `v2/manifest.json`. Older builds ignore it.
+- [x] Uploaded to the R2 bucket `one-scroll-gita` on 2026-12-09 (653 files, sizes checked on the live host; previous manifest kept in `~/versescroll_audio/manifest_backup/`).

@@ -33,6 +33,23 @@ class AudioTrack {
   final String? file;
 }
 
+/// The language of the translation narration (owner, 2026-12-09). The
+/// Sanskrit recitation is the same in both.
+enum AudioLanguage {
+  en('en', 'English', 'English'),
+  hi('hi', 'Hindi', 'हिन्दी');
+
+  const AudioLanguage(this.code, this.label, this.nativeLabel);
+  final String code;
+  final String label;
+
+  /// The name in its own script, shown in the Language menu.
+  final String nativeLabel;
+
+  static AudioLanguage fromCode(String? code) =>
+      code == 'hi' ? AudioLanguage.hi : AudioLanguage.en;
+}
+
 enum PlayMode {
   withTranslation('Sanskrit + translation'),
   sanskritOnly('Sanskrit only'),
@@ -42,6 +59,14 @@ enum PlayMode {
 
   const PlayMode(this.label);
   final String label;
+
+  /// The label with the narration language named ("Hindi only").
+  String labelFor(AudioLanguage lang) => switch (this) {
+    withTranslation =>
+      lang == AudioLanguage.en ? label : 'Sanskrit + ${lang.label}',
+    sanskritOnly => label,
+    translationOnly => '${lang.label} only',
+  };
 
   bool get sanskrit => this != translationOnly;
   bool get translation => this != sanskritOnly;
@@ -386,12 +411,23 @@ class AudioManifest {
   const AudioManifest({
     required this.sanskrit,
     required this.translation,
+    this.translationHi = const {},
     this.narrations = const {},
   });
 
   /// Keyed by the first verse id each recording covers.
   final Map<String, ManifestTrack> sanskrit;
   final Map<String, ManifestTrack> translation;
+
+  /// The Hindi translation narration, same keys as [translation].
+  final Map<String, ManifestTrack> translationHi;
+
+  /// Whether the host has any Hindi narration yet.
+  bool get hasHindi => translationHi.isNotEmpty;
+
+  /// The translation recordings for [lang].
+  Map<String, ManifestTrack> translationFor(AudioLanguage lang) =>
+      lang == AudioLanguage.hi ? translationHi : translation;
 
   /// Chapter narrations for the summary screen; 0 is the introduction.
   final Map<int, ManifestTrack> narrations;
@@ -404,6 +440,7 @@ class AudioManifest {
     return AudioManifest(
       sanskrit: read(j['sa']),
       translation: read(j['en']),
+      translationHi: read(j['hi']),
       narrations: {
         for (final e in read(j['summaries']).entries)
           ?int.tryParse(e.key): e.value,

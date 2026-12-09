@@ -288,8 +288,11 @@ String _nowLine(AudioUiState s) {
   final t = s.track!;
   final phase = switch (s.mode) {
     PlayMode.sanskritOnly => 'Sanskrit only',
-    PlayMode.translationOnly => 'English only',
-    PlayMode.withTranslation => t.phase.label,
+    PlayMode.translationOnly => '${s.language.label} only',
+    PlayMode.withTranslation =>
+      t.phase == AudioPhase.translation && s.language != AudioLanguage.en
+          ? '${s.language.label} translation'
+          : t.phase.label,
   };
   return 'Bhagavad-gītā ${t.label} · $phase';
 }
@@ -879,6 +882,10 @@ class _VerseText extends ConsumerWidget {
     final styles = readingStyles(context, ref);
     final k = PlayerMetrics.verseTextFactor * styles.scale;
     final show = ref.watch(playerTextProvider);
+    final heard = ref.watch(
+      audioControllerProvider.select((s) => s.language.code),
+    );
+    final lang = entry.hasTranslation(heard) ? heard : 'en';
     Color tone(bool on) => faint
         ? ListenArtColors.playerFaint
         : on
@@ -912,11 +919,12 @@ class _VerseText extends ConsumerWidget {
         if (show.contains(PlayerText.translation)) ...[
           if (show.length > 1) const SizedBox(height: Space.s16),
           Text(
-            // English narration: the English translation from the dataset.
-            entry.translationEn,
-            locale: const Locale('en'),
+            // The translation from the dataset in the narration's language
+            // (English when the dataset has no Hindi for this verse).
+            entry.translation(lang),
+            locale: Locale(lang),
             style: styles
-                .translation('en')
+                .translation(lang)
                 .copyWith(
                   fontSize: ReadingType.translation * k,
                   fontWeight: FontWeight.w600,
@@ -1320,7 +1328,7 @@ class _ProgressBarState extends ConsumerState<_ProgressBar> {
 // ---------------------------------------------------------------------------
 // Menus and sheets.
 
-enum _More { view, sleep, repeat, mode }
+enum _More { view, sleep, repeat, mode, language }
 
 Future<void> _showMore(
   BuildContext anchor,
@@ -1350,8 +1358,13 @@ Future<void> _showMore(
       ),
       GlassMenuItem(
         value: _More.mode,
+        icon: LucideIcons.headphones,
+        label: 'Listen to: ${s.mode.labelFor(s.language)}',
+      ),
+      GlassMenuItem(
+        value: _More.language,
         icon: LucideIcons.languages,
-        label: 'Listen to: ${s.mode.label}',
+        label: 'Language: ${s.language.label}',
       ),
     ],
   );
@@ -1365,6 +1378,8 @@ Future<void> _showMore(
       audio.toggleRepeat();
     case _More.mode:
       await _showMode(anchor);
+    case _More.language:
+      await _showLanguage(anchor);
     case null:
   }
 }
@@ -1456,7 +1471,10 @@ Future<void> _showView(BuildContext context) => showModalBottomSheet<void>(
             ),
             option('Devanagari', PlayerText.devanagari),
             option('Transliteration', PlayerText.transliteration),
-            option('English translation', PlayerText.translation),
+            option(
+              '${ref.watch(audioControllerProvider.select((s) => s.language)).label} translation',
+              PlayerText.translation,
+            ),
             const SizedBox(height: Space.s8),
           ],
         ),
@@ -1475,6 +1493,7 @@ Future<void> _showMode(BuildContext context) => showModalBottomSheet<void>(
       final c = AppColors.of(context);
       final ui = UiStyles(c);
       final current = ref.watch(audioControllerProvider.select((s) => s.mode));
+      final lang = ref.watch(audioControllerProvider.select((s) => s.language));
       final audio = ref.read(audioControllerProvider.notifier);
       return SafeArea(
         child: Column(
@@ -1495,12 +1514,71 @@ Future<void> _showMode(BuildContext context) => showModalBottomSheet<void>(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: Space.readingSide,
                 ),
-                title: Text(m.label, style: ui.label()),
+                title: Text(m.labelFor(lang), style: ui.label()),
                 trailing: current == m
                     ? Icon(LucideIcons.check, color: c.accentText)
                     : null,
                 onTap: () {
                   audio.setMode(m);
+                  Navigator.of(sheet).pop();
+                },
+              ),
+            const SizedBox(height: Space.s8),
+          ],
+        ),
+      );
+    },
+  ),
+);
+
+/// The translation narration's language: English or Hindi (owner,
+/// 2026-12-09). Hindi waits until the audio host has its recordings.
+Future<void> _showLanguage(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  useRootNavigator: true,
+  builder: (sheet) => Consumer(
+    builder: (context, ref, _) {
+      final c = AppColors.of(context);
+      final ui = UiStyles(c);
+      final current = ref.watch(
+        audioControllerProvider.select((s) => s.language),
+      );
+      final hindiReady = ref.watch(hindiAudioProvider).value ?? false;
+      final audio = ref.read(audioControllerProvider.notifier);
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.readingSide,
+                Space.s16,
+                Space.readingSide,
+                Space.s8,
+              ),
+              child: Text('Language', style: ui.emptyTitle),
+            ),
+            for (final l in AudioLanguage.values)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: Space.readingSide,
+                ),
+                enabled: l != AudioLanguage.hi || hindiReady,
+                title: Text(
+                  l.nativeLabel == l.label
+                      ? l.label
+                      : '${l.nativeLabel} · ${l.label}',
+                  style: ui.label(),
+                ),
+                subtitle: l == AudioLanguage.hi && !hindiReady
+                    ? Text('Coming soon', style: ui.reference)
+                    : null,
+                trailing: current == l
+                    ? Icon(LucideIcons.check, color: c.accentText)
+                    : null,
+                onTap: () {
+                  audio.setLanguage(l);
                   Navigator.of(sheet).pop();
                 },
               ),

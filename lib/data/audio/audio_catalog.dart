@@ -14,13 +14,21 @@ class AudioCatalog {
 
   final ScriptureRepository _scripture;
   final ManifestSource? _manifest;
-  final _cache = <int, List<VerseTiming>>{};
+  final _cache = <(int, AudioLanguage), List<VerseTiming>>{};
 
   /// True while no audio host is configured (estimated lengths, silent).
   bool get isPlaceholder => _manifest == null;
 
-  Future<List<VerseTiming>> chapter(int chapter) async {
-    final cached = _cache[chapter];
+  /// Whether the host has Hindi narration (false in the silent preview).
+  Future<bool> hasHindi() async => (await _manifest?.load())?.hasHindi ?? false;
+
+  /// [lang] picks the translation narration. A verse without a recording in
+  /// that language gets length 0 and is skipped, like a missing English one.
+  Future<List<VerseTiming>> chapter(
+    int chapter, {
+    AudioLanguage lang = AudioLanguage.en,
+  }) async {
+    final cached = _cache[(chapter, lang)];
     if (cached != null) return cached;
     final entries = await _scripture.chapterEntries(chapter);
     final m = await _manifest?.load();
@@ -32,26 +40,31 @@ class AudioCatalog {
             verseId: e.id,
             label: e.label,
             sanskritMs: placeholderSanskritMs(e.transliteration),
-            translationMs: placeholderTranslationMs(e.translationEn),
+            translationMs: placeholderTranslationMs(
+              lang == AudioLanguage.hi
+                  ? (e.translationHi ?? e.translationEn)
+                  : e.translationEn,
+            ),
           ),
       ];
     } else {
       // Real recordings. A verse inside another verse's recording, or one
       // without a recording yet, gets length 0 and is skipped by the queue.
+      final tr = m.translationFor(lang);
       out = [
         for (final e in entries)
           VerseTiming(
             verseId: e.id,
             label: e.label,
             sanskritMs: m.sanskrit[e.id]?.ms ?? 0,
-            translationMs: m.translation[e.id]?.ms ?? 0,
+            translationMs: tr[e.id]?.ms ?? 0,
             sanskritFile: m.sanskrit[e.id]?.file,
-            translationFile: m.translation[e.id]?.file,
+            translationFile: tr[e.id]?.file,
           ),
       ];
     }
     // Only cache once the manifest (or the preview) has decided.
-    if (m != null || _manifest == null) _cache[chapter] = out;
+    if (m != null || _manifest == null) _cache[(chapter, lang)] = out;
     return out;
   }
 

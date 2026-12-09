@@ -315,3 +315,5 @@ Users reported not getting reminders. Code fixes: reminder channels are now high
 | Mac labels | `macos/Runner/Mac/MacBridge.swift` (`MacStrings`), `lib/features/mac/mac_settings_screen.dart`, `lib/app/mac_menus.dart` | Menu bar, notch, sidebar, Settings → Mac and menu wording. English only. reviewed: false. |
 | Mac Profile subtitle | `lib/features/profile/profile_screen.dart` | "Saved on this Mac only" on the Mac Profile. reviewed: false. |
 | Mac signing | Apple developer account | Add the macOS platform to the `com.onescrollgita.app` App ID (Sign in with Apple, App Group) so a signed Mac build can use Apple sign-in, the App Group and purchases. |
+| Hindi text repeats in the dataset | `assets/scripture/chapter_03.json`, `chapter_08.json`, `chapter_11.json` | The imported Hindi translation of 3.40 is the text of 3.41, 8.20 is the text of 8.21, and 11.24 is the text of 11.25. The Hindi recordings are right; the source/import needs fixing (not edited by hand). |
+| Hindi listen labels | `lib/features/listen/chapter_player_screen.dart` | "Language", "हिन्दी · Hindi", "Coming soon", "Hindi only", "Sanskrit + Hindi", "Hindi translation". reviewed: false. |
