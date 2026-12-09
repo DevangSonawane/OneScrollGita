@@ -28,6 +28,9 @@ without an account or internet. Scripture is never behind a sign-in.
 | 4 | Scope | Keep it basic: sign in, sign out, delete account, link purchases to the account. |
 
 Claude's choices, for owner review:
+- Owner decision (2026-12-09): "Not now" is back on the sign-up page.
+  Google Play rejected 1.2.3 and 1.2.4 under Families "app stability"
+  because reviewers could not get past the required Google sign-in.
 - ~~The sign-up page can always be skipped ("Not now").~~ Owner decision
   (2026-11-22): the sign-up page is the last step of first launch and has
   no skip; new installs sign in with Apple or Google to finish. Claude

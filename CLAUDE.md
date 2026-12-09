@@ -56,7 +56,7 @@
 ## v9 additions (optional account)
 - v9 spec is in docs/PRD_v9.md. Owner decision (2026-11-21): an optional account through Supabase Auth, Sign in with Apple and Google only.
 - The only extra network use is the single configured Supabase project (sign-in, sign-out, delete account, purchase record). No sync, no analytics.
-- Owner decision (2026-11-22): new installs must sign in at the end of first launch (no skip). After that, signing out never blocks reading or anything the user made. Never unlock anything from the Supabase purchase record; the store stays the truth.
+- Owner decision (2026-12-09, replacing 2026-11-22): the sign-in step at the end of first launch has "Not now" (Google Play rejected the no-skip flow). After that, signing out never blocks reading or anything the user made. Never unlock anything from the Supabase purchase record; the store stays the truth.
 - Supabase keys come from --dart-define only. Never commit them.
 - Owner decision (2026-11-25): Supabase Edge Functions (supabase/functions) check purchases with the stores, take store notifications and revoke the Apple token on account deletion. Their only outside calls are Apple's and Google's APIs. Apple sign-in on Android uses Apple's web page behind APPLE_ON_ANDROID. Server keys are Supabase secrets, never in the app or the repo.
 

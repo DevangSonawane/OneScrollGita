@@ -17,10 +17,13 @@ import 'sign_in_buttons.dart';
 
 /// The last step of first launch (its own page after the journey, PRD_v13
 /// revision 3): sign in with Apple or Google (PRD_v9
-/// section 3). Owner decision (2026-11-22): this step has no "Not now";
-/// signing in finishes it and the router moves on.
+/// section 3). Owner decision (2026-12-09, replacing 2026-11-22): the step
+/// has a "Not now" so the app can be used without an account (Play review
+/// and the Families policy). Sign-in stays in Profile.
 class SignUpScreen extends ConsumerWidget {
   const SignUpScreen({super.key});
+
+  static const notNowKey = Key('signUpNotNow');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -129,6 +132,11 @@ class SignUpScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           SignInButtons(onSignedIn: done),
+                          TextButton(
+                            key: SignUpScreen.notNowKey,
+                            onPressed: done,
+                            child: const Text('Not now'),
+                          ),
                           Text(
                             'You can delete your account at any time in '
                             'Profile.',

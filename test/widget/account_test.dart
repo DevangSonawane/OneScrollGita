@@ -21,7 +21,7 @@ const _newInstall = {
 };
 
 void main() {
-  testWidgets('a new install must sign in; there is no way past it', (
+  testWidgets('a new install is asked to sign in', (
     tester,
   ) async {
     final app = await pumpApp(
@@ -34,10 +34,21 @@ void main() {
     expect(find.byKey(SignInButtons.googleKey), findsOneWidget);
     // Apple shows on iOS only.
     expect(find.byKey(SignInButtons.appleKey), findsNothing);
-    // Owner decision (2026-11-22): no skip on this step.
-    expect(find.text('Not now'), findsNothing);
-    expect(find.text('Skip'), findsNothing);
+    // Owner decision (2026-12-09): "Not now" is allowed.
+    expect(find.byKey(SignUpScreen.notNowKey), findsOneWidget);
     expect(app.container.read(settingsProvider).accountStepPending, isTrue);
+  });
+
+  testWidgets('Not now goes Home without an account', (tester) async {
+    final auth = FakeAuthGateway();
+    final app = await pumpApp(tester, prefs: _newInstall, auth: auth);
+    await tester.ensureVisible(find.byKey(SignUpScreen.notNowKey));
+    await tester.tap(find.byKey(SignUpScreen.notNowKey));
+    await settle(tester);
+    expect(auth.signIns, isEmpty);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(app.container.read(currentUserProvider), isNull);
+    expect(app.container.read(settingsProvider).accountStepPending, isFalse);
   });
 
   testWidgets('Apple and Google show their logos', (tester) async {

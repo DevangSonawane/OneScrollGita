@@ -139,3 +139,11 @@ referrer:
   Bundle: `flutter build appbundle --release --build-name=1.2.4 --build-number=16 --dart-define-from-file=auth.env.json`.
   Owner uploaded the bundle straight to production (owner chose to skip internal testing); release notes copied from
   15 (1.2.3), 100% rollout. Sent for review 2026-12-05 ~09:55 IST with the 28 Nov store-listing changes (17 changes).
+
+## 9 Dec 2026: 1.2.4 (16) rejected again; 1.2.5 (17)
+
+- Google's appeal reply: still Families "app stability", no stack trace.
+- Likely cause: since 22 Nov, new installs had to sign in with Google to get past first launch. Sign-in details (App access) said "No restrictions", and reviewers can't create accounts, so review stopped at the sign-in wall. The owner had no reviewer Google account to provide.
+- Fix (owner decision 9 Dec): "Not now" on the sign-up step. It finishes first launch without an account; sign-in stays in Profile. Sign-in details stays "No".
+- Verified on the OnePlus with a fresh install of 1.2.5: "Not now" goes to Home signed out, the app reopens on Home, no crash. flutter test: 494 passed. flutter analyze: 2 warnings that were already there (test/domain/audio_language_test.dart).
+- Bundle: 1.2.5 (17), production release 10, notes copied from 16, 100% rollout. Sent for review around 22:35 IST on 9 Dec (17 changes); quick checks were still running and send automatically once they pass. Play has no expedite option.
